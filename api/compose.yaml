@@ -1,0 +1,7 @@
+# Jaeger para desenvolvimento: recebe os traces da API e mostra-os em http://localhost:16686
+services:
+  jaeger:
+    image: jaegertracing/jaeger:2.23.0
+    ports:
+      - "16686:16686" # interface web
+      - "4318:4318"   # OTLP HTTP

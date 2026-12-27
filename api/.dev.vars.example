@@ -1,0 +1,3 @@
+# Copia para .dev.vars. Só é usado em desenvolvimento; não vai para o git.
+API_KEY=dev-key
+OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
