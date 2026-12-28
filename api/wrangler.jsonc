@@ -10,6 +10,7 @@
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Restaurant"] }],
   "vars": {
+    "RESTAURANT_ID": "smartrest",
     // Vazio: data da fotografia do inventário. "real": hoje. Ou AAAA-MM-DD.
     "TODAY": "",
     // Endereços públicos do menu e da dashboard, separados por vírgulas.

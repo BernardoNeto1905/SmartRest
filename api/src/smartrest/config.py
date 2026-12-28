@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 
 @dataclass
 class Settings:
+    restaurant_id: str = "smartrest"
     api_key: str = ""
     allowed_origins: tuple[str, ...] = ()
     today: str = ""
@@ -16,11 +17,8 @@ class Settings:
     otlp_endpoint: str = ""
     otlp_headers: str = ""        # "Nome=valor,Outro=valor"
     tables: int = 12
-    expiring_days: int = 3        # alerta de validade próxima
-    expiry_window_days: int = 7   # janela usada no termo E do índice Si
-    horizon_days: int = 3         # horizonte de previsão
-    critical_readings: int = 3    # leituras críticas seguidas até pôr os lotes em quarentena
     telemetry_keep: int = 2000    # leituras guardadas por frigorífico
+    events_keep: int = 5000       # eventos guardados para a IA ler
 
     @classmethod
     def from_env(cls, env) -> "Settings":
@@ -29,6 +27,7 @@ class Settings:
             return value.strip() if isinstance(value, str) and value.strip() else default
 
         return cls(
+            restaurant_id=get("RESTAURANT_ID", "smartrest"),
             api_key=get("API_KEY"),
             allowed_origins=tuple(o.strip().rstrip("/") for o in get("ALLOWED_ORIGINS").split(",") if o.strip()),
             today=get("TODAY"),

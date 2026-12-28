@@ -26,7 +26,8 @@ TOPICS = {"fridge", "alert", "order", "table", "inventory", "menu"}
 class Default(WorkerEntrypoint):
     async def fetch(self, request):
         restaurants = self.env.RESTAURANT
-        return await restaurants.get(restaurants.idFromName("principal")).fetch(request)
+        restaurant = Settings.from_env(self.env).restaurant_id
+        return await restaurants.get(restaurants.idFromName(restaurant)).fetch(request)
 
 
 class DurableDb(Db):
@@ -57,12 +58,12 @@ class Restaurant(DurableObject):
         self.db = DurableDb(ctx.storage, self.publish)
         self.rng = random.Random()
         self.last_event = 0
-        self.alerts_day = None
+        self.stock_day = None
         initialise(self.db, self.settings)
         self.app = create_app(self.db, self.settings, self.export)
 
     async def fetch(self, request):
-        self.refresh_alerts()
+        self.refresh_day()
         url = urlsplit(request.url)
         if url.path == "/ws":
             return await self.connect(request, parse_qs(url.query))
@@ -71,12 +72,12 @@ class Restaurant(DurableObject):
             await self.start_simulator()
         return response
 
-    def refresh_alerts(self):
+    def refresh_day(self):
         """As validades mudam com o dia, mesmo que ninguém mexa no stock."""
         day = self.db.read(lambda tx: domain.today(tx, self.settings))
-        if day != self.alerts_day:
-            self.db.write(lambda tx: domain.sync_alerts(tx, self.settings))
-            self.alerts_day = day
+        if day != self.stock_day:
+            self.db.write(lambda tx: domain.new_day(tx, self.settings))
+            self.stock_day = day
 
     # --- Tempo real ----------------------------------------------------------
 

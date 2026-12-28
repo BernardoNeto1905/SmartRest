@@ -14,7 +14,7 @@ CREATE TABLE dishes (
     description TEXT, price_eur REAL NOT NULL, kcal REAL, allergens TEXT,
     image_path TEXT, model_path TEXT, enabled INTEGER NOT NULL DEFAULT 1) WITHOUT ROWID;
 CREATE TABLE fridges (
-    fridge_id TEXT PRIMARY KEY, name TEXT NOT NULL, storage_type TEXT NOT NULL,
+    storage_id TEXT PRIMARY KEY, name TEXT NOT NULL, storage_type TEXT NOT NULL,
     target_c REAL NOT NULL, warn_c REAL NOT NULL, critical_c REAL NOT NULL,
     temperature_c REAL NOT NULL, humidity_pct REAL NOT NULL,
     door_open INTEGER NOT NULL DEFAULT 0, compressor_on INTEGER NOT NULL DEFAULT 0,
@@ -23,7 +23,12 @@ CREATE TABLE fridges (
 CREATE TABLE ingredients (
     ingredient_id TEXT PRIMARY KEY, name TEXT NOT NULL, unit TEXT NOT NULL,
     unit_cost_eur REAL NOT NULL, allergens TEXT, storage_type TEXT NOT NULL,
-    reorder_threshold REAL NOT NULL, target_stock REAL NOT NULL) WITHOUT ROWID;
+    reorder_threshold REAL NOT NULL, target_stock REAL NOT NULL,
+    reference_food TEXT, kcal_100g REAL, protein_100g REAL, carbs_100g REAL, fat_100g REAL) WITHOUT ROWID;
+CREATE TABLE ingredient_alternatives (
+    dish_id TEXT NOT NULL REFERENCES dishes, ingredient_id TEXT NOT NULL REFERENCES ingredients,
+    alternative_id TEXT NOT NULL REFERENCES ingredients, quantity REAL NOT NULL CHECK (quantity > 0),
+    PRIMARY KEY (dish_id, ingredient_id, alternative_id)) WITHOUT ROWID;
 CREATE TABLE recipe_lines (
     dish_id TEXT NOT NULL REFERENCES dishes, ingredient_id TEXT NOT NULL REFERENCES ingredients,
     quantity REAL NOT NULL CHECK (quantity > 0), unit TEXT NOT NULL,
@@ -33,7 +38,7 @@ CREATE TABLE batches (
     batch_id TEXT PRIMARY KEY, ingredient_id TEXT NOT NULL REFERENCES ingredients,
     quantity REAL NOT NULL CHECK (quantity >= 0), received_date TEXT NOT NULL,
     expiry_date TEXT NOT NULL, unit_cost_eur REAL NOT NULL, supplier TEXT,
-    thermal_status TEXT NOT NULL DEFAULT 'ok') WITHOUT ROWID;
+    thermal_status TEXT NOT NULL DEFAULT 'ok', updated_at TEXT NOT NULL) WITHOUT ROWID;
 CREATE INDEX batches_fefo ON batches (ingredient_id, expiry_date);
 CREATE TABLE sales (
     sales_date TEXT NOT NULL, dish_id TEXT NOT NULL REFERENCES dishes,
@@ -60,20 +65,41 @@ CREATE TABLE stock_moves (
 CREATE INDEX moves_order ON stock_moves (order_id);
 CREATE INDEX moves_kind ON stock_moves (kind, business_date);
 CREATE TABLE telemetry (
-    fridge_id TEXT NOT NULL REFERENCES fridges, reading_id INTEGER NOT NULL,
+    storage_id TEXT NOT NULL REFERENCES fridges, reading_id INTEGER NOT NULL,
     temperature_c REAL NOT NULL, humidity_pct REAL NOT NULL, door_open INTEGER NOT NULL,
     compressor_on INTEGER NOT NULL, status TEXT NOT NULL, recorded_at TEXT NOT NULL,
-    PRIMARY KEY (fridge_id, reading_id)) WITHOUT ROWID;
+    PRIMARY KEY (storage_id, reading_id)) WITHOUT ROWID;
 CREATE TABLE alerts (
-    alert_id INTEGER PRIMARY KEY, alert_key TEXT NOT NULL, type TEXT NOT NULL,
-    severity TEXT NOT NULL, ingredient_id TEXT, batch_id TEXT, fridge_id TEXT,
+    alert_id INTEGER PRIMARY KEY, source TEXT NOT NULL DEFAULT 'api', alert_key TEXT NOT NULL, type TEXT NOT NULL,
+    severity TEXT NOT NULL, ingredient_id TEXT, batch_id TEXT, storage_id TEXT,
     reason TEXT NOT NULL, observed_at TEXT NOT NULL, acknowledged_at TEXT, resolved_at TEXT);
 CREATE UNIQUE INDEX alerts_active ON alerts (alert_key) WHERE resolved_at IS NULL;
+-- Publicações da IA. O run_id vem da IA: repetir a mesma chamada não duplica nada.
+CREATE TABLE ai_runs (
+    seq INTEGER PRIMARY KEY, kind TEXT NOT NULL, run_id TEXT NOT NULL, body_hash TEXT NOT NULL,
+    model_version TEXT, forecast_run_id TEXT, inventory_version INTEGER, business_date TEXT NOT NULL,
+    data_cutoff TEXT, generated_at TEXT NOT NULL, received_at TEXT NOT NULL, UNIQUE (kind, run_id));
 CREATE TABLE forecasts (
-    dish_id TEXT NOT NULL REFERENCES dishes, forecast_for TEXT NOT NULL,
+    run_id TEXT NOT NULL, dish_id TEXT NOT NULL REFERENCES dishes, forecast_for TEXT NOT NULL,
     horizon_days INTEGER NOT NULL, predicted_servings REAL NOT NULL,
-    model_version TEXT NOT NULL, generated_at TEXT NOT NULL, data_cutoff TEXT NOT NULL,
-    PRIMARY KEY (dish_id, forecast_for)) WITHOUT ROWID;
+    PRIMARY KEY (run_id, dish_id, forecast_for)) WITHOUT ROWID;
+CREATE TABLE menu_recommendations (
+    run_id TEXT NOT NULL, dish_id TEXT NOT NULL REFERENCES dishes, eligible INTEGER NOT NULL,
+    score REAL, reasons TEXT NOT NULL, is_featured INTEGER, recommendation_type TEXT,
+    PRIMARY KEY (run_id, dish_id)) WITHOUT ROWID;
+CREATE TABLE model_versions (
+    model_version TEXT PRIMARY KEY, body_hash TEXT NOT NULL, algorithm TEXT, artifact_uri TEXT NOT NULL,
+    mae REAL NOT NULL, rmse REAL NOT NULL, wape REAL NOT NULL, trained_at TEXT NOT NULL,
+    data_cutoff TEXT NOT NULL, training_run_id TEXT, registered_at TEXT NOT NULL) WITHOUT ROWID;
+CREATE TABLE ai_jobs (
+    seq INTEGER PRIMARY KEY, kind TEXT NOT NULL, run_id TEXT NOT NULL, status TEXT NOT NULL,
+    requested_by TEXT NOT NULL, reason TEXT NOT NULL, parameters TEXT NOT NULL, result TEXT, error TEXT,
+    requested_at TEXT NOT NULL, started_at TEXT, finished_at TEXT, UNIQUE (kind, run_id));
+CREATE TABLE audit_log (
+    audit_id INTEGER PRIMARY KEY, action TEXT NOT NULL, changed_by TEXT NOT NULL,
+    changed_at TEXT NOT NULL, detail TEXT NOT NULL);
+CREATE TABLE events (
+    event_id INTEGER PRIMARY KEY, type TEXT NOT NULL, occurred_at TEXT NOT NULL, data TEXT NOT NULL);
 """
 
 
@@ -82,7 +108,7 @@ def now() -> str:
 
 
 # Entradas da cache que dependem de dados alteráveis; as outras vêm do dataset.
-VOLATILE = ("demand", "fridge_counts")
+VOLATILE = ("demand", "average", "decision", "forecast_run", "config", "fridge_counts")
 
 
 class Row(dict):
@@ -179,6 +205,20 @@ FRIDGES = [
 ]
 
 
+# Regras que o gestor pode mudar em /ai/config.
+DEFAULT_CONFIG = {
+    "weights": {"w1": 0.4, "w2": 0.3, "w3": 0.3},  # validade, excesso de stock e margem
+    "expiring_days": 3,       # alerta de validade próxima
+    "expiry_window_days": 7,  # janela usada no termo E do índice Si
+    "horizon_days": 3,        # dias de previsão usados para calcular necessidades
+    "critical_readings": 3,   # leituras críticas seguidas até pôr os lotes em quarentena
+    "featured_count": 6,      # pratos nos especiais quando a IA não os indica
+    "popular_count": 10,      # pratos mais vendidos na última semana marcados como populares
+}
+# Cada área de dados tem uma versão, que sobe quando os dados mudam.
+AREAS = ("catalog", "sales", "inventory", "storage", "config", "ai")
+
+
 def initialise(db: Db, settings: Settings) -> None:
     """Cria e preenche a base de dados na primeira execução."""
     if db.read(lambda tx: tx.one("SELECT name FROM sqlite_master WHERE name = 'meta'")):
@@ -197,9 +237,10 @@ def initialise(db: Db, settings: Settings) -> None:
                        json.dumps(rows[start:start + 2000]))
 
         data = json.loads(SEED)
-        insert("meta", "key, value", [["snapshot_date", data["snapshot_date"]],
-                                      ["w1", "0.4"], ["w2", "0.3"], ["w3", "0.3"]])
-        insert("fridges", "fridge_id, name, storage_type, target_c, warn_c, critical_c,"
+        insert("meta", "key, value", [
+            ["snapshot_date", data["snapshot_date"]], ["ai_config", json.dumps(DEFAULT_CONFIG)],
+            *([f"state:{area}", json.dumps({"version": 1, "updated_at": now()})] for area in AREAS)])
+        insert("fridges", "storage_id, name, storage_type, target_c, warn_c, critical_c,"
                " temperature_c, humidity_pct", FRIDGES)
         for table in data["tables"]:
             insert(table["name"], table["columns"], table["rows"])

@@ -49,32 +49,27 @@ Para gerar uma chave: `openssl rand -hex 32`. O deploy mostra o endereço, do g�
 
 Enquanto `API_KEY` não existir, a API só responde às rotas públicas. Para o menu ou a dashboard publicados poderem chamar a API a partir do browser, põe os endereços deles em `ALLOWED_ORIGINS` no `wrangler.jsonc` e volta a fazer deploy.
 
-## Acesso
-
-| Pedido | Chave |
-|---|---|
-| `GET /api/health`, `GET /api/menu`, `GET /api/menu/{id}`, `/docs` | não precisa |
-| tudo o resto | cabeçalho `Authorization: Bearer <chave>` |
-| `/ws` | `?key=<chave>`, porque o browser não deixa pôr cabeçalhos num WebSocket |
-
-A chave é uma só, para a app dos funcionários e para a dashboard. **Não a ponhas no código do menu dos clientes**: tudo o que vai para o browser pode ser lido. Se os clientes passarem a fazer pedidos pelo menu, é preciso outro tipo de acesso, por exemplo um código por mesa.
-
 ## Rotas
+
+O contrato com as equipas do Menu e da IA está em [CONTRACT.md](CONTRACT.md), e todos os campos em `/docs`.
+
+- **Menu**, em `/api`, sem chave: `menu`, `dishes/{id}`, `dishes/{id}/alternatives`, `ingredients` e `inventory`. Nunca devolvem custos nem lotes, porque são lidas no browser dos clientes.
+- **Todo o resto**, em `/api/v1/restaurants/smartrest`, com o cabeçalho `Authorization: Bearer <chave>`.
+- **`/ws`**, com `?key=<chave>`, porque o browser não deixa pôr cabeçalhos num WebSocket.
+
+A chave é uma só, para a IA, a app dos funcionários e a dashboard. **Não a ponhas no código do menu**: tudo o que vai para o browser pode ser lido.
+
+Rotas usadas pela dashboard, pelo gémeo digital e pela app, em `/api/v1/restaurants/smartrest`:
 
 | Rota | Para quê |
 |---|---|
-| `GET /api/menu`, `GET /api/menu/{id}` | Pratos ordenados pelo índice Si. Os indisponíveis ficam no fim |
-| `GET` `PUT /api/ranking/weights` | Pesos w1, w2 e w3 |
-| `GET /api/tables`, `GET` `PATCH /api/tables/{id}` | Mesas |
-| `GET` `POST /api/orders`, `GET` `PATCH /api/orders/{id}`, `POST /api/orders/{id}/items` | Pedidos |
-| `GET /api/inventory`, `GET` `POST /api/batches`, `POST /api/batches/{id}/discard` | Stock e lotes |
-| `GET /api/alerts`, `POST /api/alerts/{id}/ack` | Alertas |
-| `GET /api/twin/fridges`, `/{id}`, `/{id}/telemetry` | Estado dos frigoríficos |
-| `POST /api/twin/telemetry` | Leituras de um simulador externo |
-| `POST` `DELETE /api/twin/fridges/{id}/anomaly` | Simular porta aberta ou avaria |
-| `POST /api/twin/fridges/{id}/release` | Libertar lotes em quarentena |
-| `GET` `POST /api/forecasts` | Previsões do módulo de IA (contrato `Forecast`) |
-| `GET /api/dashboard/summary`, `/sales`, `/top-dishes`, `/stock-moves` | Dashboard |
+| `GET /dashboard/summary`, `/sales`, `/top-dishes`, `/stock-moves` | Dashboard |
+| `GET /twin/fridges`, `/{id}`, `/{id}/telemetry` | Estado, conteúdo e histórico dos frigoríficos |
+| `POST` `DELETE /twin/fridges/{id}/anomaly` | Simular porta aberta ou avaria |
+| `POST /twin/fridges/{id}/release` | Libertar lotes em quarentena |
+| `GET /alerts`, `POST /alerts/{id}/ack` | Alertas |
+| `POST /inventory/batches/{id}/discard` | Registar desperdício |
+| `/tables`, `/orders` | Mesas e pedidos, da segunda fase. Já funcionam, mas o contrato ainda pode mudar |
 
 Estados de um pedido: `pending`, `confirmed`, `preparing`, `ready`, `delivered`, `paid`. Só se cancela em `pending` ou `confirmed`. Confirmar abate o stock dos lotes que expiram primeiro (FEFO); se faltar algum ingrediente responde 409 e não muda nada.
 
@@ -93,6 +88,7 @@ Em `wrangler.jsonc` (variáveis) ou com `pywrangler secret put` (segredos):
 
 | Nome | Omissão | |
 |---|---|---|
+| `RESTAURANT_ID` | `smartrest` | Identificador nos endereços `/api/v1/restaurants/{r}` |
 | `API_KEY` | | **Segredo.** Chave de acesso |
 | `ALLOWED_ORIGINS` | vazio | Endereços que podem chamar a API pelo browser. `localhost` e a rede local são sempre aceites |
 | `TODAY` | vazio | Data de negócio. Vazio usa a data do inventário (2026-12-02), `real` usa hoje |
@@ -114,5 +110,5 @@ Cada pedido HTTP gera um trace com as consultas SQL e os passos `stock.abate_fef
 - No plano grátis há limites diários de pedidos e de linhas lidas e escritas na base de dados. Ver os [limites](https://developers.cloudflare.com/durable-objects/platform/pricing/). Se forem ultrapassados, a API falha até à meia-noite UTC.
 - Para poupar esses limites, o simulador só corre enquanto houver alguém ligado a `/ws` ou uma anomalia ativa. Fecha a dashboard quando não a estiveres a usar.
 - Depois de alterar os CSV do menu corre `uv run python tools/build_seed.py`. Só tem efeito numa base de dados nova.
-- Previsão: enquanto o módulo de IA não publicar em `/api/forecasts`, usa-se a média dos últimos 7 dias.
+- Previsão: enquanto o módulo de IA não publicar previsões, usa-se a média dos últimos 7 dias; enquanto não publicar decisões, a ordem do menu vem do índice Si calculado na API.
 - Os pratos `DISH065` a `DISH072` vêm com `model3D: null`, porque os ficheiros `.glb` não estão no repositório.
