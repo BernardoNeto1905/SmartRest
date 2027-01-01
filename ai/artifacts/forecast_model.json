@@ -1,0 +1,146 @@
+{
+  "algorithm": "seasonal_naive_7",
+  "data_cutoff": "2026-12-02",
+  "data_origin": "synthetic_demo",
+  "dataset_id": "smartrest_synthetic_demo",
+  "is_synthetic": true,
+  "limitations": [
+    "Avaliação sobre dados sintéticos; não demonstra precisão em vendas reais.",
+    "São comparadas apenas referências simples nesta etapa; árvores e PyTorch ainda faltam."
+  ],
+  "model_version": "seasonal_naive_7-baf831189258",
+  "schema_version": 1,
+  "series_count": 80,
+  "source_sha256": "7b369d30063339cd0f1a81c0007232c4eee86837f1d8e2e2bff1a0a5bd6fa321",
+  "split": {
+    "test_from": "2026-11-15",
+    "test_to": "2026-12-02",
+    "train_end": "2026-10-27",
+    "validation_from": "2026-10-28",
+    "validation_to": "2026-11-14"
+  },
+  "test": {
+    "by_horizon": {
+      "1": {
+        "mae": 0.147222,
+        "n_predictions": 1440,
+        "rmse": 0.513701,
+        "wape": 0.039634
+      },
+      "2": {
+        "mae": 0.146324,
+        "n_predictions": 1360,
+        "rmse": 0.508024,
+        "wape": 0.039649
+      },
+      "3": {
+        "mae": 0.152344,
+        "n_predictions": 1280,
+        "rmse": 0.520667,
+        "wape": 0.041027
+      }
+    },
+    "from": "2026-11-15",
+    "overall": {
+      "mae": 0.148529,
+      "n_predictions": 4080,
+      "rmse": 0.514019,
+      "wape": 0.040077
+    },
+    "to": "2026-12-02"
+  },
+  "trained_at": "2026-12-31T18:43:50.810048+00:00",
+  "training_data_sha256": "baf831189258ae5a11c24efc2eb1013a9cc1e3ecc2e34c4f25486d475266630e",
+  "validation": {
+    "moving_average_7": {
+      "by_horizon": {
+        "1": {
+          "mae": 0.594841,
+          "n_predictions": 1440,
+          "rmse": 0.759184,
+          "wape": 0.166778
+        },
+        "2": {
+          "mae": 0.582563,
+          "n_predictions": 1360,
+          "rmse": 0.744427,
+          "wape": 0.163089
+        },
+        "3": {
+          "mae": 0.575446,
+          "n_predictions": 1280,
+          "rmse": 0.739143,
+          "wape": 0.160859
+        }
+      },
+      "from": "2026-10-28",
+      "overall": {
+        "mae": 0.584664,
+        "n_predictions": 4080,
+        "rmse": 0.748027,
+        "wape": 0.163688
+      },
+      "to": "2026-11-14"
+    },
+    "seasonal_naive_7": {
+      "by_horizon": {
+        "1": {
+          "mae": 0.252083,
+          "n_predictions": 1440,
+          "rmse": 0.554652,
+          "wape": 0.070678
+        },
+        "2": {
+          "mae": 0.244853,
+          "n_predictions": 1360,
+          "rmse": 0.548393,
+          "wape": 0.068547
+        },
+        "3": {
+          "mae": 0.240625,
+          "n_predictions": 1280,
+          "rmse": 0.546294,
+          "wape": 0.067264
+        }
+      },
+      "from": "2026-10-28",
+      "overall": {
+        "mae": 0.246078,
+        "n_predictions": 4080,
+        "rmse": 0.549955,
+        "wape": 0.068895
+      },
+      "to": "2026-11-14"
+    },
+    "weekday_mean_4": {
+      "by_horizon": {
+        "1": {
+          "mae": 0.622917,
+          "n_predictions": 1440,
+          "rmse": 0.753291,
+          "wape": 0.17465
+        },
+        "2": {
+          "mae": 0.619669,
+          "n_predictions": 1360,
+          "rmse": 0.750643,
+          "wape": 0.173477
+        },
+        "3": {
+          "mae": 0.617578,
+          "n_predictions": 1280,
+          "rmse": 0.748632,
+          "wape": 0.172636
+        }
+      },
+      "from": "2026-10-28",
+      "overall": {
+        "mae": 0.620159,
+        "n_predictions": 4080,
+        "rmse": 0.750949,
+        "wape": 0.173626
+      },
+      "to": "2026-11-14"
+    }
+  }
+}

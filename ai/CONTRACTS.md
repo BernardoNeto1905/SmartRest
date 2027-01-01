@@ -1,8 +1,9 @@
 # Contratos de dados do módulo de IA — versão inicial
 
-Os contratos abaixo definem o vocabulário de integração. Apenas `DailySale` é
-produzido nesta etapa. Os restantes são contratos propostos para a futura API e
-base de dados; não implicam que essas funcionalidades já existam.
+Os contratos abaixo definem o vocabulário de integração. `DailySale`, previsões
+locais e decisões calculadas a partir de um instantâneo já são produzidos em
+`ai/`. O backend da branch `api` publica o contrato HTTP real descrito no seu
+`api/CONTRACT.md`.
 
 ## Identidade e proveniência
 
@@ -49,6 +50,20 @@ futuro, estes sinais devem ser filtrados ou analisados por sensibilidade.
 O backend será a fonte oficial dos pedidos, receitas, lotes e stock. O módulo de IA
 consumirá um instantâneo datado e devolverá previsões e recomendações. O abate
 FEFO após um pedido é uma transação do backend, não uma previsão.
+
+## Integração HTTP implementada nesta etapa
+
+O worker de `ai/` lê `GET /events`, `/dishes`, `/recipes`, `/ingredients`,
+`/inventory/batches`, `/storage/state`, `/ai/config` e `/ai/model-versions`.
+Regista e ativa a versão selecionada, publica `PUT /ai/forecast-runs/{runId}` e
+`PUT /ai/decision-runs/{runId}`. A decisão inclui sempre `forecast_run_id` e só
+referencia `ingredient_id` válido nos alertas que gera. Valida localmente que
+`forecast_for = data_cutoff + horizon_days` e repete a leitura do stock após
+`409 stale_inventory`.
+
+Por agora o worker usa a série SmartRest sintética até à data da fotografia da
+API. Recusa publicar quando a data de negócio já avançou além do último dia
+preparado. Pedidos de treino e simulação ainda não são executados pelo worker.
 
 ## Regras de integridade antes do treino e da integração
 

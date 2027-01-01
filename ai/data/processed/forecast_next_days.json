@@ -1,0 +1,1448 @@
+{
+  "data_cutoff": "2026-12-02",
+  "data_origin": "synthetic_demo",
+  "forecasts": [
+    {
+      "dish_id": "DISH001",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH001",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH001",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH002",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH002",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 2.0
+    },
+    {
+      "dish_id": "DISH002",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH003",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH003",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH003",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH004",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH004",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH004",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 5.0
+    },
+    {
+      "dish_id": "DISH005",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 5.0
+    },
+    {
+      "dish_id": "DISH005",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 5.0
+    },
+    {
+      "dish_id": "DISH005",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 7.0
+    },
+    {
+      "dish_id": "DISH006",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 6.0
+    },
+    {
+      "dish_id": "DISH006",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH006",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 5.0
+    },
+    {
+      "dish_id": "DISH007",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 2.0
+    },
+    {
+      "dish_id": "DISH007",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 2.0
+    },
+    {
+      "dish_id": "DISH007",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 2.0
+    },
+    {
+      "dish_id": "DISH008",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 2.0
+    },
+    {
+      "dish_id": "DISH008",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 2.0
+    },
+    {
+      "dish_id": "DISH008",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH009",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH009",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH009",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 6.0
+    },
+    {
+      "dish_id": "DISH010",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 5.0
+    },
+    {
+      "dish_id": "DISH010",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH010",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 5.0
+    },
+    {
+      "dish_id": "DISH011",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH011",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH011",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 6.0
+    },
+    {
+      "dish_id": "DISH012",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 5.0
+    },
+    {
+      "dish_id": "DISH012",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 6.0
+    },
+    {
+      "dish_id": "DISH012",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 8.0
+    },
+    {
+      "dish_id": "DISH013",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 7.0
+    },
+    {
+      "dish_id": "DISH013",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 7.0
+    },
+    {
+      "dish_id": "DISH013",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 9.0
+    },
+    {
+      "dish_id": "DISH014",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH014",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 2.0
+    },
+    {
+      "dish_id": "DISH014",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH015",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH015",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH015",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH016",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH016",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH016",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 5.0
+    },
+    {
+      "dish_id": "DISH017",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 5.0
+    },
+    {
+      "dish_id": "DISH017",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 5.0
+    },
+    {
+      "dish_id": "DISH017",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH018",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 6.0
+    },
+    {
+      "dish_id": "DISH018",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH018",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 5.0
+    },
+    {
+      "dish_id": "DISH019",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 5.0
+    },
+    {
+      "dish_id": "DISH019",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 5.0
+    },
+    {
+      "dish_id": "DISH019",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 7.0
+    },
+    {
+      "dish_id": "DISH020",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 6.0
+    },
+    {
+      "dish_id": "DISH020",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 6.0
+    },
+    {
+      "dish_id": "DISH020",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 9.0
+    },
+    {
+      "dish_id": "DISH021",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH021",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH021",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 2.0
+    },
+    {
+      "dish_id": "DISH022",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 2.0
+    },
+    {
+      "dish_id": "DISH022",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 2.0
+    },
+    {
+      "dish_id": "DISH022",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH023",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH023",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH023",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 5.0
+    },
+    {
+      "dish_id": "DISH024",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH024",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 5.0
+    },
+    {
+      "dish_id": "DISH024",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 6.0
+    },
+    {
+      "dish_id": "DISH025",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 5.0
+    },
+    {
+      "dish_id": "DISH025",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 6.0
+    },
+    {
+      "dish_id": "DISH025",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 5.0
+    },
+    {
+      "dish_id": "DISH026",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH026",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH026",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 6.0
+    },
+    {
+      "dish_id": "DISH027",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 5.0
+    },
+    {
+      "dish_id": "DISH027",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 6.0
+    },
+    {
+      "dish_id": "DISH027",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 8.0
+    },
+    {
+      "dish_id": "DISH028",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 2.0
+    },
+    {
+      "dish_id": "DISH028",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH028",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH029",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH029",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH029",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH030",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH030",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH030",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH031",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH031",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH031",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 6.0
+    },
+    {
+      "dish_id": "DISH032",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 5.0
+    },
+    {
+      "dish_id": "DISH032",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 5.0
+    },
+    {
+      "dish_id": "DISH032",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 7.0
+    },
+    {
+      "dish_id": "DISH033",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 5.0
+    },
+    {
+      "dish_id": "DISH033",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 5.0
+    },
+    {
+      "dish_id": "DISH033",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH034",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH034",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH034",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 5.0
+    },
+    {
+      "dish_id": "DISH035",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 2.0
+    },
+    {
+      "dish_id": "DISH035",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 2.0
+    },
+    {
+      "dish_id": "DISH035",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 2.0
+    },
+    {
+      "dish_id": "DISH036",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 2.0
+    },
+    {
+      "dish_id": "DISH036",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH036",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH037",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH037",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH037",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH038",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH038",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH038",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH039",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH039",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH039",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 5.0
+    },
+    {
+      "dish_id": "DISH040",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH040",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 5.0
+    },
+    {
+      "dish_id": "DISH040",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 6.0
+    },
+    {
+      "dish_id": "DISH041",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 6.0
+    },
+    {
+      "dish_id": "DISH041",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 6.0
+    },
+    {
+      "dish_id": "DISH041",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 5.0
+    },
+    {
+      "dish_id": "DISH042",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 1.0
+    },
+    {
+      "dish_id": "DISH042",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 2.0
+    },
+    {
+      "dish_id": "DISH042",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 2.0
+    },
+    {
+      "dish_id": "DISH043",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 2.0
+    },
+    {
+      "dish_id": "DISH043",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 2.0
+    },
+    {
+      "dish_id": "DISH043",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH044",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH044",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH044",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH045",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH045",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 2.0
+    },
+    {
+      "dish_id": "DISH045",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH046",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH046",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH046",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 5.0
+    },
+    {
+      "dish_id": "DISH047",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH047",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH047",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 6.0
+    },
+    {
+      "dish_id": "DISH048",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 5.0
+    },
+    {
+      "dish_id": "DISH048",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 5.0
+    },
+    {
+      "dish_id": "DISH048",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 7.0
+    },
+    {
+      "dish_id": "DISH049",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 2.0
+    },
+    {
+      "dish_id": "DISH049",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 1.0
+    },
+    {
+      "dish_id": "DISH049",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 2.0
+    },
+    {
+      "dish_id": "DISH050",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 2.0
+    },
+    {
+      "dish_id": "DISH050",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 2.0
+    },
+    {
+      "dish_id": "DISH050",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH051",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH051",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH051",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH052",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH052",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH052",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 5.0
+    },
+    {
+      "dish_id": "DISH053",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 5.0
+    },
+    {
+      "dish_id": "DISH053",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH053",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH054",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH054",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH054",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 5.0
+    },
+    {
+      "dish_id": "DISH055",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH055",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 5.0
+    },
+    {
+      "dish_id": "DISH055",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 7.0
+    },
+    {
+      "dish_id": "DISH056",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 2.0
+    },
+    {
+      "dish_id": "DISH056",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 2.0
+    },
+    {
+      "dish_id": "DISH056",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH057",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH057",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 2.0
+    },
+    {
+      "dish_id": "DISH057",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH058",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 2.0
+    },
+    {
+      "dish_id": "DISH058",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH058",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH059",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH059",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH059",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 5.0
+    },
+    {
+      "dish_id": "DISH060",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH060",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH060",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 6.0
+    },
+    {
+      "dish_id": "DISH061",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 5.0
+    },
+    {
+      "dish_id": "DISH061",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH061",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 5.0
+    },
+    {
+      "dish_id": "DISH062",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH062",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH062",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 6.0
+    },
+    {
+      "dish_id": "DISH063",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 2.0
+    },
+    {
+      "dish_id": "DISH063",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 2.0
+    },
+    {
+      "dish_id": "DISH063",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH064",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH064",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH064",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH065",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH065",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 2.0
+    },
+    {
+      "dish_id": "DISH065",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH066",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH066",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH066",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH067",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH067",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH067",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 5.0
+    },
+    {
+      "dish_id": "DISH068",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 5.0
+    },
+    {
+      "dish_id": "DISH068",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 5.0
+    },
+    {
+      "dish_id": "DISH068",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH069",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 6.0
+    },
+    {
+      "dish_id": "DISH069",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH069",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 5.0
+    },
+    {
+      "dish_id": "DISH070",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 2.0
+    },
+    {
+      "dish_id": "DISH070",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 2.0
+    },
+    {
+      "dish_id": "DISH070",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 2.0
+    },
+    {
+      "dish_id": "DISH071",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 2.0
+    },
+    {
+      "dish_id": "DISH071",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH071",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH072",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH072",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH072",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH073",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 2.0
+    },
+    {
+      "dish_id": "DISH073",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH073",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH074",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH074",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH074",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 5.0
+    },
+    {
+      "dish_id": "DISH075",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH075",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 5.0
+    },
+    {
+      "dish_id": "DISH075",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 6.0
+    },
+    {
+      "dish_id": "DISH076",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 5.0
+    },
+    {
+      "dish_id": "DISH076",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 6.0
+    },
+    {
+      "dish_id": "DISH076",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 5.0
+    },
+    {
+      "dish_id": "DISH077",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 1.0
+    },
+    {
+      "dish_id": "DISH077",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 2.0
+    },
+    {
+      "dish_id": "DISH077",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 2.0
+    },
+    {
+      "dish_id": "DISH078",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 2.0
+    },
+    {
+      "dish_id": "DISH078",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 2.0
+    },
+    {
+      "dish_id": "DISH078",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH079",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH079",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 3.0
+    },
+    {
+      "dish_id": "DISH079",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH080",
+      "forecast_for": "2026-12-03",
+      "horizon_days": 1,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH080",
+      "forecast_for": "2026-12-04",
+      "horizon_days": 2,
+      "predicted_servings": 4.0
+    },
+    {
+      "dish_id": "DISH080",
+      "forecast_for": "2026-12-05",
+      "horizon_days": 3,
+      "predicted_servings": 3.0
+    }
+  ],
+  "is_synthetic": true,
+  "model_version": "seasonal_naive_7-baf831189258"
+}
