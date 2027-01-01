@@ -5,6 +5,8 @@
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["python_workers"],
   "workers_dev": true,
+  // Ficheiros servidos diretamente, como /images/dishes/dish001.jpg.
+  "assets": { "directory": "./public" },
   "durable_objects": {
     "bindings": [{ "name": "RESTAURANT", "class_name": "Restaurant" }]
   },
@@ -15,6 +17,8 @@
     "TODAY": "",
     // Endereços públicos do menu e da dashboard, separados por vírgulas.
     "ALLOWED_ORIGINS": "",
+    // Só se as fotografias estiverem noutro sítio, por exemplo no R2. Vazio: as desta pasta public.
+    "IMAGE_BASE_URL": "",
     "SIMULATOR": "true",
     "TICK_SECONDS": "3",
     "MINUTES_PER_TICK": "1"

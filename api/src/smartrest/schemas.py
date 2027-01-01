@@ -1,9 +1,9 @@
 """Corpos dos pedidos HTTP."""
 
 from datetime import date
-from typing import Any, Generic, Literal, TypeVar
+from typing import Annotated, Any, Generic, Literal, TypeVar
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
+from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
 
 class OrderItemIn(BaseModel):
@@ -20,10 +20,64 @@ class OrderIn(BaseModel):
 
 class OrderStatusIn(BaseModel):
     status: Literal["confirmed", "preparing", "ready", "delivered", "paid", "cancelled"]
+    payment_method: Literal["cash", "card", "mbway", "other", "unspecified"] = Field(
+        "unspecified", description="Só conta ao passar a paid.")
+
+
+class ItemPatch(BaseModel):
+    quantity: int = Field(1, ge=1, le=50)
+    notes: str | None = Field(None, max_length=300, description="Nulo apaga as observações.")
+
+    @model_validator(mode="after")
+    def has_changes(self):
+        if not self.model_fields_set:
+            raise ValueError("Indica quantity ou notes.")
+        return self
+
+
+class SessionIn(BaseModel):
+    customer_count: int | None = Field(None, ge=1, le=100)
+
+
+class SessionPatch(BaseModel):
+    customer_count: int = Field(ge=1, le=100)
+
+
+class PaymentIn(BaseModel):
+    amount_eur: Annotated[float, AfterValidator(lambda v: round(v, 2))] = Field(ge=0.01, le=100000)
+    method: Literal["cash", "card", "mbway", "other"]
+    order_id: int | None = None
 
 
 class TableStatusIn(BaseModel):
     status: Literal["free", "occupied", "reserved"]
+
+
+Email = Annotated[str, Field(max_length=200, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")]
+Password = Annotated[str, Field(min_length=8, max_length=200)]
+
+
+class LoginIn(BaseModel):
+    email: Email
+    password: str = Field(max_length=200)
+
+
+class RefreshIn(BaseModel):
+    refresh_token: str = Field(max_length=200)
+
+
+class EmployeeIn(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    email: Email
+    password: Password
+    role: Literal["waiter", "manager"] = "waiter"
+
+
+class EmployeePatch(BaseModel):
+    name: str | None = Field(None, min_length=1, max_length=80)
+    password: Password | None = None
+    role: Literal["waiter", "manager"] | None = None
+    active: bool | None = None
 
 
 class BatchIn(BaseModel):
@@ -77,6 +131,12 @@ class ForecastRunIn(AiModel):
     generated_at: AwareDatetime
     data_cutoff: date = Field(description="Último dia de vendas usado.")
     forecasts: list[ForecastItem] = Field(min_length=1, max_length=5000)
+
+    @model_validator(mode="after")
+    def dates_match(self):
+        if any((f.forecast_for - self.data_cutoff).days != f.horizon_days for f in self.forecasts):
+            raise ValueError("forecast_for tem de ser data_cutoff mais horizon_days.")
+        return self
 
 
 class RecommendationItem(AiModel):

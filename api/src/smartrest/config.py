@@ -10,6 +10,7 @@ class Settings:
     restaurant_id: str = "smartrest"
     api_key: str = ""
     allowed_origins: tuple[str, ...] = ()
+    image_base_url: str = ""      # vazio: as fotografias são servidas com a API
     today: str = ""
     simulator: bool = True
     tick_seconds: float = 3
@@ -30,6 +31,7 @@ class Settings:
             restaurant_id=get("RESTAURANT_ID", "smartrest"),
             api_key=get("API_KEY"),
             allowed_origins=tuple(o.strip().rstrip("/") for o in get("ALLOWED_ORIGINS").split(",") if o.strip()),
+            image_base_url=get("IMAGE_BASE_URL").rstrip("/"),
             today=get("TODAY"),
             simulator=get("SIMULATOR", "true").lower() in ("true", "1"),
             tick_seconds=max(1.0, float(get("TICK_SECONDS", "3"))),

@@ -3,11 +3,11 @@
 São chamadas no browser do cliente, sem chave: nunca devolvem custos, lotes nem dados de treino.
 """
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 
 from .. import domain
 from ..config import Settings
-from ..db import Db, now
+from ..db import Db
 from ..domain import DomainError, need
 from ..schemas import AlternativeIn
 
@@ -22,7 +22,7 @@ def nutrition(row) -> dict | None:
     return None if row["reference_food"] is None else {k: row[k] for k in keys}
 
 
-def dish_view(tx, item: dict) -> dict:
+def dish_view(tx, settings: Settings, base_url: str, item: dict) -> dict:
     d, names = domain.dishes(tx)[item["dish_id"]], domain.ingredients(tx)
     return {
         "id": d["dish_id"], "name": d["name"], "category": d["category"], "description": d["description"],
@@ -30,15 +30,16 @@ def dish_view(tx, item: dict) -> dict:
         "ingredients": [{"id": r["ingredient_id"], "name": names[r["ingredient_id"]]["name"],
                          "quantity": r["quantity"], "unit": r["unit"]}
                         for r in domain.recipes(tx)[d["dish_id"]]],
-        "image": d["image_path"], "model3D": d["model_path"],
+        "image": d["image_path"],
+        "image_url": (settings.image_base_url or base_url.rstrip("/")) + d["image_path"], "model3D": d["model_path"],
         **{k: item[k] for k in ("available", "available_servings", "priority", "is_featured",
                                 "recommendation_type")}}
 
 
-def menu_view(tx, settings: Settings) -> dict:
+def menu_view(tx, settings: Settings, base_url: str) -> dict:
     day = domain.today(tx, settings)
     return domain.envelope(tx, settings, "inventory",
-                           [dish_view(tx, r) for r in domain.recommendations(tx, day)],
+                           [dish_view(tx, settings, base_url, r) for r in domain.recommendations(tx, day)],
                            recommendation_source="ai" if domain.decision(tx, day) else "baseline")
 
 
@@ -50,17 +51,18 @@ def routes(db: Db, settings: Settings) -> APIRouter:
         return need(domain.dishes(tx).get(dish_id), "Prato não encontrado.")
 
     @api.get("/menu")
-    def menu():
+    def menu(request: Request):
         """Todos os pratos, já por ordem de apresentação. Os indisponíveis ficam no fim."""
-        return db.read(lambda tx: menu_view(tx, settings))
+        return db.read(lambda tx: menu_view(tx, settings, str(request.base_url)))
 
     @api.get("/dishes/{dish_id}")
-    def dish(dish_id: str):
+    def dish(dish_id: str, request: Request):
         """Detalhes de um prato, com alergénios e informação nutricional de cada ingrediente."""
         def work(tx):
             find(tx, dish_id)
             ranked = domain.recommendations(tx, domain.today(tx, settings))
-            result = dish_view(tx, next(r for r in ranked if r["dish_id"] == dish_id))
+            result = dish_view(tx, settings, str(request.base_url),
+                               next(r for r in ranked if r["dish_id"] == dish_id))
             for line in result["ingredients"]:
                 info = domain.ingredients(tx)[line["id"]]
                 line.update(allergens=allergens(info), nutrition=nutrition(info))

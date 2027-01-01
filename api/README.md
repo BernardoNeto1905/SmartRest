@@ -49,15 +49,35 @@ Para gerar uma chave: `openssl rand -hex 32`. O deploy mostra o endereço, do g�
 
 Enquanto `API_KEY` não existir, a API só responde às rotas públicas. Para o menu ou a dashboard publicados poderem chamar a API a partir do browser, põe os endereços deles em `ALLOWED_ORIGINS` no `wrangler.jsonc` e volta a fazer deploy.
 
+### Criar a primeira conta
+
+```bash
+curl -X POST https://<endereço>/api/v1/restaurants/smartrest/employees \
+  -H "Authorization: Bearer <chave>" -H "Content-Type: application/json" \
+  -d '{"name": "Ana", "email": "ana@exemplo.pt", "password": "<pelo menos 8 caracteres>", "role": "manager"}'
+```
+
+### Fotografias
+
+Estão em `public/images/dishes`, com os nomes `dish001.jpg` a `dish080.jpg`, e vão com o deploy. As atuais são **provisórias**: 56 são imagens dos modelos 3D e 24 só têm o nome do prato. Para pôr uma fotografia, substitui o ficheiro pelo mesmo nome e volta a fazer deploy.
+
+### QR Codes
+
+`GET /tables/{id}/qr.svg` dá a imagem para imprimir. Os códigos são criados com a base de dados: se ela for apagada, é preciso voltar a imprimir.
+
+### Atualizar uma versão já publicada
+
+Basta voltar a fazer `uv run pywrangler deploy`. A base de dados é atualizada ao arrancar, sem perder pedidos.
+
 ## Rotas
 
-O contrato com as equipas do Menu e da IA está em [CONTRACT.md](CONTRACT.md), e todos os campos em `/docs`.
+O contrato com as equipas do Menu, da IA e da app Android está em [CONTRACT.md](CONTRACT.md), e todos os campos em `/docs`.
 
 - **Menu**, em `/api`, sem chave: `menu`, `dishes/{id}`, `dishes/{id}/alternatives`, `ingredients` e `inventory`. Nunca devolvem custos nem lotes, porque são lidas no browser dos clientes.
-- **Todo o resto**, em `/api/v1/restaurants/smartrest`, com o cabeçalho `Authorization: Bearer <chave>`.
-- **`/ws`**, com `?key=<chave>`, porque o browser não deixa pôr cabeçalhos num WebSocket.
+- **Todo o resto**, em `/api/v1/restaurants/smartrest`, com o cabeçalho `Authorization: Bearer <chave ou token>`.
+- **`/ws`**, com `?key=<chave ou token>`, porque o browser não deixa pôr cabeçalhos num WebSocket.
 
-A chave é uma só, para a IA, a app dos funcionários e a dashboard. **Não a ponhas no código do menu**: tudo o que vai para o browser pode ser lido.
+A **chave** (`API_KEY`) dá acesso a tudo: é para a IA e para criar a primeira conta. A app usa o **token** que recebe no login do funcionário. Nenhum dos dois pode ir no código do menu nem dentro da app.
 
 Rotas usadas pela dashboard, pelo gémeo digital e pela app, em `/api/v1/restaurants/smartrest`:
 
@@ -69,7 +89,8 @@ Rotas usadas pela dashboard, pelo gémeo digital e pela app, em `/api/v1/restaur
 | `POST /twin/fridges/{id}/release` | Libertar lotes em quarentena |
 | `GET /alerts`, `POST /alerts/{id}/ack` | Alertas |
 | `POST /inventory/batches/{id}/discard` | Registar desperdício |
-| `/tables`, `/orders` | Mesas e pedidos, da segunda fase. Já funcionam, mas o contrato ainda pode mudar |
+| `GET /dashboard/employees` | Pedidos, vendas e pagamentos por funcionário |
+| `/auth`, `/employees`, `/tables`, `/sessions`, `/orders` | App dos funcionários, ver o contrato |
 
 Estados de um pedido: `pending`, `confirmed`, `preparing`, `ready`, `delivered`, `paid`. Só se cancela em `pending` ou `confirmed`. Confirmar abate o stock dos lotes que expiram primeiro (FEFO); se faltar algum ingrediente responde 409 e não muda nada.
 
@@ -91,6 +112,7 @@ Em `wrangler.jsonc` (variáveis) ou com `pywrangler secret put` (segredos):
 | `RESTAURANT_ID` | `smartrest` | Identificador nos endereços `/api/v1/restaurants/{r}` |
 | `API_KEY` | | **Segredo.** Chave de acesso |
 | `ALLOWED_ORIGINS` | vazio | Endereços que podem chamar a API pelo browser. `localhost` e a rede local são sempre aceites |
+| `IMAGE_BASE_URL` | vazio | Onde estão as fotografias, se não forem as da pasta `public` |
 | `TODAY` | vazio | Data de negócio. Vazio usa a data do inventário (2026-12-02), `real` usa hoje |
 | `SIMULATOR` | `true` | Simulador dos frigoríficos |
 | `TICK_SECONDS`, `MINUTES_PER_TICK` | `3`, `1` | Intervalo entre leituras e minutos simulados em cada uma |
