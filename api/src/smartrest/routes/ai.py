@@ -6,9 +6,9 @@ import uuid
 from datetime import date
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Path, Query, Response
+from fastapi import APIRouter, Path, Query, Request, Response
 
-from .. import domain
+from .. import domain, twin
 from ..config import Settings
 from ..db import Db, now
 from ..domain import DomainError, need
@@ -220,7 +220,9 @@ def routes(db: Db, settings: Settings) -> APIRouter:
                     "SELECT 1 FROM ai_runs WHERE kind = 'forecast' AND run_id = ?", body.forecast_run_id):
                 raise DomainError(422, "unknown_forecast_run", "O forecast_run_id não foi publicado.")
             if not store_run(tx, "decision", run_id, body, inventory_version=body.inventory_version,
-                             forecast_run_id=body.forecast_run_id):
+                             forecast_run_id=body.forecast_run_id,
+                             # Sem previsões associadas, a decisão pertence ao modelo que estava ativo.
+                             model_version=None if body.forecast_run_id else domain.active_model(tx)):
                 response.status_code = 200
                 return {**published(tx, "decision", run_id), "stored": len(body.recommendations)}
             current = domain.state(tx, "inventory")["version"]
@@ -247,6 +249,10 @@ def routes(db: Db, settings: Settings) -> APIRouter:
         for a in alerts:
             if a.ingredient_id:
                 need(domain.ingredients(tx).get(a.ingredient_id), f"Ingrediente {a.ingredient_id} não encontrado.")
+            if a.batch_id:
+                domain.batch(tx, a.batch_id)
+            if a.storage_id:
+                twin.fridge(tx, a.storage_id)
             key = f"{a.type}:{a.batch_id or a.ingredient_id or a.storage_id}"
             if key not in active:
                 wanted[f"ai:{key}"] = a
@@ -319,9 +325,9 @@ def routes(db: Db, settings: Settings) -> APIRouter:
     # --- 3. Consultas -------------------------------------------------------------
 
     @api.get("/menu", tags=["menu"])
-    def menu():
+    def menu(request: Request):
         """Igual a `/api/menu`."""
-        return db.read(lambda tx: menu_view(tx, settings))
+        return db.read(lambda tx: menu_view(tx, settings, str(request.base_url)))
 
     @api.get("/ai/forecasts", tags=["IA: consultas"])
     def get_forecasts(date_: date | None = Query(None, alias="date"), horizon: int | None = Query(None, ge=1),

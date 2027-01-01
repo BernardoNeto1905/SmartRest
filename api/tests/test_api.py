@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-from smartrest import domain, twin
+from smartrest import auth, domain, twin
 from smartrest.app import create_app
 from smartrest.config import Settings
 from smartrest.db import Db, initialise
@@ -292,6 +292,26 @@ def test_forecast_runs_replace_the_baseline_and_are_idempotent(client):
     assert need["shortfall"] == pytest.approx(max(0, need["needed"] - need["usable_stock"]), abs=0.2)
 
 
+def test_ai_publications_must_be_consistent(client):
+    r = client.put(f"{V1}/ai/forecast-runs/f9", json={
+        "model_version": "m", "generated_at": "2026-12-02T20:00:00Z", "data_cutoff": "2026-12-02",
+        "forecasts": [{"dish_id": DISH, "forecast_for": "2026-12-10", "horizon_days": 1, "predicted_servings": 1}]})
+    assert r.status_code == 422
+    alert = {"type": "x", "severity": "info", "reason": "x"}
+    for target in ({"batch_id": "NADA"}, {"storage_id": "NADA"}, {"ingredient_id": "NADA"}):
+        assert decide(client, alerts=[{**alert, **target}]).status_code == 404
+
+
+def test_decisions_without_forecasts_belong_to_the_active_model(client):
+    register(client, "a")
+    register(client, "b")
+    activate(client, "a")
+    decide(client)
+    assert client.get(f"{V1}/ai/recommendations").json()["source"] == "ai"
+    activate(client, "b")
+    assert client.get(f"{V1}/ai/recommendations").json()["source"] == "baseline"
+
+
 def test_decisions_drive_the_menu_and_reject_stale_stock(client):
     old = stock_version(client)
     order(client)
@@ -540,6 +560,239 @@ def test_each_request_becomes_one_trace(client):
     ids = {s["spanId"] for s in spans}
     assert all(s["parentSpanId"] in ids for s in spans[1:])
     assert KEY not in client.traces[-1].payload()
+
+
+# --- App dos funcionários ------------------------------------------------------
+
+def hire(client, name="Ana", role="waiter"):
+    r = client.post(f"{V1}/employees", json={
+        "name": name, "email": f"{name}@Smartrest.pt", "password": "segredo-123", "role": role})
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+def log_in(client, name="Ana", password="segredo-123"):
+    return client.post(f"{V1}/auth/login", json={"email": f"{name}@smartrest.pt", "password": password},
+                       headers={"Authorization": ""})
+
+
+def staff(client, **options):
+    hire(client, **options)
+    return {"Authorization": "Bearer " + log_in(client, options.get("name", "Ana")).json()["access_token"]}
+
+
+def test_login_refresh_and_logout(client):
+    employee = hire(client)
+    assert "password" not in str(employee)
+    session = log_in(client).json()
+    me = client.get(f"{V1}/auth/me", headers={"Authorization": f"Bearer {session['access_token']}"}).json()
+    assert me == session["employee"] == {
+        "employee_id": employee["employee_id"], "name": "Ana", "email": "ana@smartrest.pt",
+        "role": "waiter", "restaurant_id": "smartrest"}
+    new = client.post(f"{V1}/auth/refresh", json={"refresh_token": session["refresh_token"]},
+                      headers={"Authorization": ""}).json()
+
+    def works(tokens):
+        return client.get(f"{V1}/orders", headers={"Authorization": f"Bearer {tokens['access_token']}"}).status_code
+
+    assert works(session) == 401 and works(new) == 200
+    assert client.post(f"{V1}/auth/refresh", json={"refresh_token": session["refresh_token"]}).status_code == 401
+    bearer = {"Authorization": f"Bearer {new['access_token']}"}
+    assert client.post(f"{V1}/auth/logout", headers=bearer).status_code == 204
+    assert client.db.published[-1][0] == "login.closed" and works(new) == 401
+    assert client.post(f"{V1}/auth/refresh", json={"refresh_token": new["refresh_token"]}).status_code == 401
+    assert client.get(f"{V1}/auth/me").status_code == 404  # a chave da API não é de ninguém
+
+
+def test_passwords_and_tokens_are_not_stored(client):
+    hire(client)
+    session = log_in(client).json()
+    dump = "\n".join(client.db.con.iterdump())
+    assert not any(secret in dump for secret in ("segredo-123", session["access_token"], session["refresh_token"]))
+
+
+def test_login_blocks_after_repeated_failures(client, monkeypatch):
+    hire(client)
+    for name in ("Ana", "ninguem"):  # uma conta que não existe responde da mesma forma
+        codes = [log_in(client, name, "errada").status_code for _ in range(6)]
+        assert codes == [401] * 5 + [429]
+    assert log_in(client).status_code == 429
+    clock = auth.time.time
+    monkeypatch.setattr(auth.time, "time", lambda: clock() + auth.LOCK_SECONDS + 1)
+    assert log_in(client).status_code == 200
+
+
+def test_expired_disabled_or_changed_accounts_lose_access(client, monkeypatch):
+    bearer = staff(client)
+    assert client.get(f"{V1}/tables", headers=bearer).status_code == 200
+    with monkeypatch.context() as m:
+        clock = auth.time.time
+        m.setattr(auth.time, "time", lambda: clock() + auth.ACCESS_SECONDS + 1)
+        assert client.get(f"{V1}/tables", headers=bearer).status_code == 401
+    assert client.patch(f"{V1}/employees/1", json={"password": "outra-password"}).status_code == 200
+    assert client.get(f"{V1}/tables", headers=bearer).status_code == 401
+    assert log_in(client).status_code == 401 and log_in(client, password="outra-password").status_code == 200
+    assert client.patch(f"{V1}/employees/1", json={"active": False}).json()["active"] is False
+    assert log_in(client, password="outra-password").status_code == 401
+
+
+def test_waiters_cannot_manage(client):
+    waiter, manager = staff(client), staff(client, name="Rui", role="manager")
+    config = {"changed_by": "x", "featured_count": 3}
+    for method, path, body in (("PATCH", f"{V1}/ai/config", config), ("GET", f"{V1}/employees", None),
+                               ("PUT", f"/api/dishes/{DISH}/alternatives", [])):
+        assert client.request(method, path, json=body, headers=waiter).status_code == 403
+        assert client.request(method, path, json=body, headers=manager).status_code == 200
+    for path in ("ai/recommendations", "dashboard/summary", "inventory/batches", "alerts"):
+        assert client.get(f"{V1}/{path}", headers=waiter).status_code == 200
+    duplicate = {"name": "x", "email": "ANA@smartrest.pt", "password": "segredo-123"}
+    assert client.post(f"{V1}/employees", json=duplicate).status_code == 409
+
+
+def test_orders_and_statistics_belong_to_the_employee(client):
+    ana, rui = staff(client), staff(client, name="Rui")
+    body = {"table_id": 1, "confirm": True, "items": [{"dish_id": DISH, "quantity": 2}]}
+    mine = client.post(f"{V1}/orders", json=body, headers=ana).json()
+    client.post(f"{V1}/orders", json={**body, "table_id": 2}, headers=rui)
+    order(client, table=3)
+    assert mine["employee_name"] == "Ana"
+    assert [o["order_id"] for o in items(client, f"orders?employee_id={mine['employee_id']}")] == [mine["order_id"]]
+    for status in ("preparing", "ready", "delivered", "paid"):
+        client.patch(f"{V1}/orders/{mine['order_id']}", json={"status": status}, headers=rui)
+    stats = {e["name"]: e for e in items(client, "dashboard/employees")}
+    assert (stats["Ana"]["orders"], stats["Ana"]["servings"], stats["Ana"]["revenue_eur"]) == (1, 2, 13)
+    assert stats["Rui"]["payments_eur"] == 13 and stats["Ana"]["payments_eur"] == 0 and stats[None]["orders"] == 1
+
+
+def test_sessions_keep_the_table_data_and_history(client):
+    table = client.get(f"{V1}/tables/1").json()
+    assert table["capacity"] == 2 and table["session_id"] is None and table["opened_at"] is None
+    session = client.post(f"{V1}/tables/1/sessions", json={"customer_count": 3}).json()
+    sid = session["session_id"]
+    again = client.post(f"{V1}/tables/1/sessions", json={})
+    assert again.status_code == 409 and again.json()["session_id"] == sid
+    client.patch(f"{V1}/sessions/{sid}", json={"customer_count": 4})
+    table = client.get(f"{V1}/tables/1").json()
+    assert (table["status"], table["customer_count"], table["session_id"]) == ("occupied", 4, sid)
+    first, second = order(client).json(), order(client, dish="DISH002").json()
+    assert first["session_id"] == second["session_id"] == sid
+    client.patch(f"{V1}/orders/{second['order_id']}", json={"status": "cancelled"})
+    assert client.post(f"{V1}/sessions/{sid}/close").json()["error"] == "open_orders"
+    for status in ("preparing", "ready", "delivered"):
+        client.patch(f"{V1}/orders/{first['order_id']}", json={"status": status})
+    assert client.post(f"{V1}/sessions/{sid}/close").json() == {
+        "error": "payment_due", "message": "Ainda falta pagar.", "due_eur": 6.5}
+
+    def pay(amount, key="chave-0001", **extra):
+        return client.post(f"{V1}/sessions/{sid}/payments", headers={"Idempotency-Key": key},
+                           json={"amount_eur": amount, "method": "cash", **extra})
+
+    assert pay(2.5).json()["due_eur"] == 4 and pay(2.5).json()["due_eur"] == 4  # a repetição não paga outra vez
+    assert pay(3).json()["error"] == "idempotency_conflict"
+    assert pay(5, "chave-0002").json()["error"] == "overpayment"
+    assert pay(4, "chave-0003", order_id=first["order_id"]).json()["due_eur"] == 0
+    closed = client.post(f"{V1}/sessions/{sid}/close").json()
+    assert closed["status"] == "closed" and [o["status"] for o in closed["orders"]] == ["paid", "cancelled"]
+    assert len(closed["payments"]) == 2 and closed["paid_eur"] == closed["total_eur"] == 6.5
+    table = client.get(f"{V1}/tables/1").json()
+    assert table["status"] == "free" and table["session_id"] is None
+    assert len(items(client, f"orders?session_id={sid}")) == 2
+    assert client.post(f"{V1}/sessions/{sid}/payments", json={"amount_eur": 1, "method": "cash"}).status_code == 409
+
+
+def test_orders_without_a_session_still_free_the_table(client):
+    """O que a app já fazia antes de haver atendimentos."""
+    created = order(client).json()
+    assert created["session_id"] and client.get(f"{V1}/tables/1").json()["status"] == "occupied"
+    for status in ("preparing", "ready", "delivered"):
+        client.patch(f"{V1}/orders/{created['order_id']}", json={"status": status})
+    client.post(f"{V1}/sessions/{created['session_id']}/payments", json={"amount_eur": 1.5, "method": "card"})
+    client.patch(f"{V1}/orders/{created['order_id']}", json={"status": "paid", "payment_method": "mbway"})
+    session = client.get(f"{V1}/sessions/{created['session_id']}").json()
+    assert [(p["amount_eur"], p["method"]) for p in session["payments"]] == [(1.5, "card"), (5, "mbway")]
+    assert session["status"] == "closed" and client.get(f"{V1}/tables/1").json()["status"] == "free"
+    client.patch(f"{V1}/tables/2", json={"status": "occupied"})
+    assert client.get(f"{V1}/tables/2").json()["session_id"]
+    client.patch(f"{V1}/tables/2", json={"status": "free"})
+    assert items(client, "sessions?open_only=true") == [] and len(items(client, "sessions?table_id=2")) == 1
+
+
+def test_qr_codes_resolve_to_their_table(client):
+    codes = [t["qr_code"] for t in items(client, "tables")]
+    assert len(set(codes)) == 12 and codes[4].startswith("smartrest:table:smartrest:")
+
+    def resolve(text):
+        return client.get(f"{V1}/tables/resolve", params={"qr": text})
+
+    assert resolve(codes[4]).json()["table_id"] == 5
+    assert resolve(codes[4].replace(":smartrest:", ":outro:")).json()["error"] == "wrong_restaurant"
+    assert resolve("smartrest:table:smartrest:0000").status_code == 404
+    assert resolve("https://example.com").status_code == 422
+    image = client.get(f"{V1}/tables/5/qr.svg")
+    assert image.headers["content-type"] == "image/svg+xml" and b"<svg" in image.content
+
+
+def test_pending_order_lines_can_be_changed(client):
+    created = client.post(f"{V1}/orders", json={"table_id": 1, "items": [
+        {"dish_id": DISH, "notes": "sem alho"}, {"dish_id": "DISH002"}]}).json()
+    path = f"{V1}/orders/{created['order_id']}"
+    one, two = (f"{path}/items/{i['item_id']}" for i in created["items"])
+    changed = client.patch(one, json={"quantity": 3}).json()
+    assert (changed["items"][0]["quantity"], changed["items"][0]["notes"]) == (3, "sem alho")
+    assert changed["total_eur"] == 26.7 and changed["version"] == created["version"] + 1
+    assert client.patch(one, json={"notes": None}).json()["items"][0]["notes"] is None
+    assert client.patch(one, json={}).status_code == 422 and client.patch(one, json={"quantity": 0}).status_code == 422
+    assert client.patch(f"{path}/items/999", json={"quantity": 1}).status_code == 404
+    assert [i["dish_id"] for i in client.delete(two).json()["items"]] == [DISH]
+    assert client.delete(one).json()["error"] == "last_item"
+    client.post(f"{path}/confirm")
+    assert client.patch(one, json={"quantity": 1}).json()["error"] == "order_locked"
+
+
+def test_stale_changes_are_refused(client):
+    created = order(client, confirm=False).json()
+    path = f"{V1}/orders/{created['order_id']}"
+    line = f"{path}/items/{created['items'][0]['item_id']}"
+    first = {"If-Match": f'"{created["version"]}"'}
+    assert client.patch(line, json={"quantity": 2}, headers=first).status_code == 200
+    late = client.patch(line, json={"quantity": 5}, headers=first)
+    assert late.status_code == 412 and late.json()["current_version"] == created["version"] + 1
+    assert client.patch(path, json={"status": "confirmed"}, headers=first).status_code == 412
+    assert client.patch(path, json={"status": "confirmed"}).status_code == 200
+
+
+def test_repeated_orders_are_not_duplicated(client):
+    body = {"table_id": 1, "confirm": True, "items": [{"dish_id": DISH}]}
+    key = {"Idempotency-Key": "telemovel-1-pedido-1"}
+    first, second = (client.post(f"{V1}/orders", json=body, headers=key).json() for _ in range(2))
+    assert first == second and len(items(client, "orders")) == 1
+    assert client.post(f"{V1}/orders", json={**body, "table_id": 2}, headers=key).status_code == 409
+    assert client.post(f"{V1}/orders", json=body, headers={**key, **staff(client)}).status_code == 201
+    assert len(items(client, "orders")) == 2
+
+
+def test_dishes_have_a_photo_url(client):
+    photos = build_seed.API / "public"
+    for dish in items(client, "/api/menu"):
+        assert dish["image_url"] == "http://testserver" + dish["image"] and (photos / dish["image"][1:]).is_file()
+    with make_client(image_base_url="https://fotos.example") as other:
+        assert other.get(f"/api/dishes/{DISH}").json()["image_url"] == "https://fotos.example/images/dishes/dish001.jpg"
+
+
+def test_an_existing_database_is_upgraded_without_losing_data():
+    db, settings = LocalDb(), Settings(api_key=KEY, simulator=False)
+    with pytest.MonkeyPatch.context() as m:
+        m.setattr("smartrest.db.MIGRATIONS", [])
+        m.setattr("smartrest.db.migrate", lambda db: None)  # como estava a primeira versão
+        initialise(db, settings)
+    db.write(lambda tx: tx.all("INSERT INTO orders (table_id, business_date, created_at, updated_at)"
+                               " VALUES (3, '2026-12-02', 'x', 'x')"))
+    for _ in range(2):
+        initialise(db, settings)
+    with TestClient(create_app(db, settings), headers={"Authorization": f"Bearer {KEY}"}) as client:
+        table = client.get(f"{V1}/tables/3").json()
+        assert table["open_orders"] == 1 and table["session_id"] == table["orders"][0]["session_id"]
+        assert len(items(client, "tables")) == 12
 
 
 def test_settings_come_from_the_worker_environment():

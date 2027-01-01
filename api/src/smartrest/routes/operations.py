@@ -1,6 +1,5 @@
-"""Pedidos, mesas, stock, frigoríficos, alertas e dashboard."""
+"""Stock, frigoríficos, alertas e dashboard."""
 
-import json
 import uuid
 from datetime import timedelta
 
@@ -10,72 +9,10 @@ from .. import domain, twin
 from ..config import Settings
 from ..db import Db, now
 from ..domain import DomainError, need
-from ..schemas import (AnomalyIn, BatchIn, DiscardIn, OrderIn, OrderItemIn, OrderStatusIn, ReadingIn,
-                       TableStatusIn)
+from ..schemas import AnomalyIn, BatchIn, DiscardIn, ReadingIn
+from .staff import employees
 
-# Transições permitidas de cada estado do pedido.
-TRANSITIONS = {
-    "pending": {"confirmed", "cancelled"},
-    "confirmed": {"preparing", "cancelled"},
-    "preparing": {"ready"},
-    "ready": {"delivered"},
-    "delivered": {"paid"},
-    "paid": set(),
-    "cancelled": set(),
-}
-OPEN_SQL = "('pending','confirmed','preparing','ready','delivered')"
 SOLD_SQL = "('confirmed','preparing','ready','delivered','paid')"
-
-
-# --- Vistas ----------------------------------------------------------------
-
-def with_items(tx, orders: list) -> list[dict]:
-    """Junta os artigos e o total a uma lista de pedidos, numa só consulta."""
-    result = {o["order_id"]: {**o, "items": [], "total_eur": 0} for o in orders}
-    if result:
-        ids = json.dumps(list(result))
-        for i in tx.all("SELECT * FROM order_items WHERE order_id IN (SELECT value FROM json_each(?))"
-                        " ORDER BY item_id", ids):
-            result[i["order_id"]]["items"].append({
-                "item_id": i["item_id"], "dish_id": i["dish_id"],
-                "name": domain.dishes(tx)[i["dish_id"]]["name"], "quantity": i["quantity"],
-                "unit_price_eur": i["unit_price_eur"], "notes": i["notes"]})
-        for order in result.values():
-            order["total_eur"] = round(sum(i["quantity"] * i["unit_price_eur"] for i in order["items"]), 2)
-    return list(result.values())
-
-
-def order_view(tx, order_id: int) -> dict:
-    return with_items(tx, [need(tx.one("SELECT * FROM orders WHERE order_id = ?", order_id),
-                                "Pedido não encontrado.")])[0]
-
-
-def tables_view(tx, rows: list, include_orders: bool = False) -> list[dict]:
-    where, params = ("table_id = ? AND ", [rows[0]["table_id"]]) if len(rows) == 1 else ("", [])
-    open_orders = with_items(tx, tx.all(
-        f"SELECT * FROM orders WHERE {where}status IN {OPEN_SQL} ORDER BY order_id", *params))
-    result = []
-    for t in rows:
-        mine = [o for o in open_orders if o["table_id"] == t["table_id"]]
-        result.append({**t, "open_orders": len(mine),
-                       "total_eur": round(sum(o["total_eur"] for o in mine), 2),
-                       **({"orders": mine} if include_orders else {})})
-    return result
-
-
-def table_view(tx, table_id: int, include_orders: bool = False) -> dict:
-    row = need(tx.one("SELECT * FROM tables WHERE table_id = ?", table_id), "Mesa não encontrada.")
-    return tables_view(tx, [row], include_orders)[0]
-
-
-def insert_items(tx, order_id: int, items: list[OrderItemIn]) -> None:
-    for item in items:
-        dish = need(domain.dishes(tx).get(item.dish_id), f"Prato {item.dish_id} não encontrado.")
-        if not dish["enabled"]:
-            raise DomainError(409, "dish_unavailable", f"{dish['name']} não está disponível.")
-        # O preço vem sempre da base de dados, nunca do cliente.
-        tx.all("INSERT INTO order_items (order_id, dish_id, quantity, unit_price_eur, notes)"
-               " VALUES (?,?,?,?,?)", order_id, item.dish_id, item.quantity, dish["price_eur"], item.notes)
 
 
 def storages(tx) -> dict[str, str]:
@@ -102,136 +39,6 @@ def routes(db: Db, settings: Settings) -> APIRouter:
 
     def listing(tx, area: str, items: list, **extra) -> dict:
         return domain.envelope(tx, settings, area, items, **extra)
-
-    # --- Mesas -----------------------------------------------------------
-
-    @api.get("/tables", tags=["mesas (2.ª fase)"])
-    def tables():
-        return db.read(lambda tx: listing(tx, "sales", tables_view(
-            tx, tx.all("SELECT * FROM tables ORDER BY table_id"))))
-
-    @api.get("/tables/{table_id}", tags=["mesas (2.ª fase)"])
-    def table(table_id: int):
-        return db.read(lambda tx: table_view(tx, table_id, include_orders=True))
-
-    @api.patch("/tables/{table_id}", tags=["mesas (2.ª fase)"])
-    def patch_table(table_id: int, body: TableStatusIn):
-        def work(tx):
-            if table_view(tx, table_id)["open_orders"] and body.status != "occupied":
-                raise DomainError(409, "open_orders", "A mesa ainda tem pedidos em aberto.")
-            tx.all("UPDATE tables SET status = ? WHERE table_id = ?", body.status, table_id)
-            result = table_view(tx, table_id)
-            tx.emit("table.updated", result)
-            return result
-        return db.write(work)
-
-    # --- Pedidos ---------------------------------------------------------
-
-    def confirm(tx, order_id: int) -> None:
-        day = day_of(tx)
-        domain.consume_order(tx, order_id, day)
-        tx.all("UPDATE orders SET status = 'confirmed', confirmed_at = ?, updated_at = ?,"
-               " business_date = ? WHERE order_id = ?", now(), now(), day.isoformat(), order_id)
-
-    def sold(tx, order: dict, event: str) -> None:
-        """Um pedido confirmado ou cancelado muda as vendas e o stock; a IA é avisada."""
-        domain.bump(tx, "sales")
-        version = domain.stock_changed(tx, settings, event, order_id=order["order_id"])
-        domain.record(tx, settings, event, {
-            "order_id": order["order_id"], "restaurant_id": settings.restaurant_id,
-            "business_date": order["business_date"], "confirmed_at": order["confirmed_at"],
-            "items": [{"dish_id": i["dish_id"], "quantity": i["quantity"]} for i in order["items"]],
-            "inventory_version": version})
-
-    def announce(tx, event: str, order_id: int) -> dict:
-        order = order_view(tx, order_id)
-        tx.emit(event, order)
-        tx.emit("table.updated", table_view(tx, order["table_id"]))
-        return order
-
-    @api.get("/orders", tags=["pedidos (2.ª fase)"])
-    def orders(status: str | None = None, table_id: int | None = None, open_only: bool = False,
-               limit: int = Query(100, ge=1, le=500)):
-        sql, params = "SELECT * FROM orders WHERE 1=1", []
-        if status:
-            sql, params = sql + " AND status = ?", [*params, status]
-        if table_id is not None:
-            sql, params = sql + " AND table_id = ?", [*params, table_id]
-        if open_only:
-            sql += f" AND status IN {OPEN_SQL}"
-        return db.read(lambda tx: listing(tx, "sales", with_items(tx, tx.all(
-            sql + " ORDER BY order_id DESC LIMIT ?", *params, limit))))
-
-    @api.post("/orders", status_code=201, tags=["pedidos (2.ª fase)"])
-    def create_order(body: OrderIn):
-        def work(tx):
-            table_view(tx, body.table_id)
-            order_id = tx.value(
-                "INSERT INTO orders (table_id, business_date, created_at, updated_at)"
-                " VALUES (?,?,?,?) RETURNING order_id",
-                body.table_id, day_of(tx).isoformat(), now(), now())
-            insert_items(tx, order_id, body.items)
-            tx.all("UPDATE tables SET status = 'occupied' WHERE table_id = ?", body.table_id)
-            if body.confirm:
-                confirm(tx, order_id)
-            result = announce(tx, "order.created", order_id)
-            if body.confirm:
-                sold(tx, result, "order.confirmed")
-            return result
-        return db.write(work)
-
-    @api.get("/orders/{order_id}", tags=["pedidos (2.ª fase)"])
-    def get_order(order_id: int):
-        return db.read(lambda tx: order_view(tx, order_id))
-
-    @api.post("/orders/{order_id}/items", status_code=201, tags=["pedidos (2.ª fase)"])
-    def add_items(order_id: int, body: list[OrderItemIn]):
-        """Só enquanto o pedido está pendente; depois de confirmado cria-se outro."""
-        def work(tx):
-            if order_view(tx, order_id)["status"] != "pending":
-                raise DomainError(409, "order_locked", "O pedido já foi confirmado; cria um novo.")
-            insert_items(tx, order_id, body)
-            tx.all("UPDATE orders SET updated_at = ? WHERE order_id = ?", now(), order_id)
-            return announce(tx, "order.updated", order_id)
-        return db.write(work)
-
-    def change_status(order_id: int, status: str) -> dict:
-        def work(tx):
-            order = order_view(tx, order_id)
-            current = order["status"]
-            if status not in TRANSITIONS[current]:
-                raise DomainError(409, "invalid_transition",
-                                  f"Um pedido {current} não pode passar a {status}.",
-                                  allowed=sorted(TRANSITIONS[current]))
-            restore = current == "confirmed" and status == "cancelled"
-            if status == "confirmed":
-                confirm(tx, order_id)
-            else:
-                tx.all("UPDATE orders SET status = ?, updated_at = ? WHERE order_id = ?",
-                       status, now(), order_id)
-                if restore:
-                    domain.restore_order(tx, order_id, day_of(tx))
-            if status in ("paid", "cancelled") and not table_view(tx, order["table_id"])["open_orders"]:
-                tx.all("UPDATE tables SET status = 'free' WHERE table_id = ?", order["table_id"])
-            result = announce(tx, "order.updated", order_id)
-            if restore or status == "confirmed":
-                sold(tx, result, "order.cancelled" if restore else "order.confirmed")
-            return result
-        return db.write(work)
-
-    @api.patch("/orders/{order_id}", tags=["pedidos (2.ª fase)"])
-    def patch_order(order_id: int, body: OrderStatusIn):
-        """Muda o estado. Cancelar um pedido confirmado devolve o stock."""
-        return change_status(order_id, body.status)
-
-    @api.post("/orders/{order_id}/confirm", tags=["pedidos (2.ª fase)"])
-    def confirm_order(order_id: int):
-        """Abate o stock por FEFO e recalcula disponibilidade, prioridades e alertas.
-
-        Repetir a chamada não volta a abater stock.
-        """
-        order = db.read(lambda tx: order_view(tx, order_id))
-        return order if order["status"] == "confirmed" else change_status(order_id, "confirmed")
 
     # --- Lotes -------------------------------------------------------------
 
@@ -464,6 +271,28 @@ def routes(db: Db, settings: Settings) -> APIRouter:
                 " JOIN dishes d USING (dish_id) WHERE day BETWEEN ? AND ?"
                 " GROUP BY s.dish_id ORDER BY servings DESC, s.dish_id LIMIT ?",
                 (day - timedelta(days - 1)).isoformat(), day.isoformat(), limit))
+        return db.read(work)
+
+    @api.get("/dashboard/employees", tags=["dashboard"])
+    def employee_stats(days: int = Query(30, ge=1, le=365)):
+        """Pedidos confirmados, vendas e pagamentos recebidos por funcionário.
+
+        `employee_id` nulo junta o que foi feito com a chave da API, sem login.
+        """
+        def work(tx):
+            day = day_of(tx)
+            period = (day - timedelta(days - 1)).isoformat(), day.isoformat()
+            received = tx.pairs("SELECT employee_id, ROUND(SUM(amount_eur), 2) FROM payments"
+                                " WHERE business_date BETWEEN ? AND ? GROUP BY employee_id", *period)
+            sold = {r["employee_id"]: r for r in tx.all(
+                "SELECT o.employee_id, COUNT(DISTINCT o.order_id) AS orders, SUM(i.quantity) AS servings,"
+                " ROUND(SUM(i.quantity * i.unit_price_eur), 2) AS revenue_eur FROM orders o"
+                f" JOIN order_items i USING (order_id) WHERE o.status IN {SOLD_SQL}"
+                " AND o.business_date BETWEEN ? AND ? GROUP BY o.employee_id", *period)}
+            nothing = {"orders": 0, "servings": 0, "revenue_eur": 0}
+            items = [{**sold.get(e, nothing), "employee_id": e, "name": e and employees(tx)[e]["name"],
+                      "payments_eur": received.get(e, 0)} for e in {*sold, *received}]
+            return listing(tx, "sales", sorted(items, key=lambda r: (-r["revenue_eur"], r["employee_id"] or 0)))
         return db.read(work)
 
     @api.get("/dashboard/stock-moves", tags=["dashboard"])

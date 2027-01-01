@@ -12,15 +12,24 @@ import time
 from urllib.parse import parse_qs, urlsplit
 
 import js
-from pyodide.ffi import create_proxy
+from pyodide.ffi import create_proxy, to_js
 from workers import DurableObject, Response, WorkerEntrypoint, asgi
 
-from smartrest import domain, twin
-from smartrest.app import create_app, key_is_valid
+from smartrest import auth, domain, twin
+from smartrest.app import create_app
 from smartrest.config import Settings
 from smartrest.db import Db, initialise, now
 
 TOPICS = {"fridge", "alert", "order", "table", "inventory", "menu"}
+
+
+async def derive_key(password, salt, iterations):
+    """PBKDF2 da Web Crypto: o Python dos Workers não o traz e em Python puro seria lento demais."""
+    subtle = js.crypto.subtle
+    key = await subtle.importKey("raw", to_js(password.encode()), "PBKDF2", False, to_js(["deriveBits"]))
+    options = js.JSON.parse(json.dumps({"name": "PBKDF2", "hash": "SHA-256", "iterations": iterations}))
+    options.salt = to_js(salt)
+    return (await subtle.deriveBits(options, key, 256)).to_bytes()
 
 
 class Default(WorkerEntrypoint):
@@ -60,7 +69,7 @@ class Restaurant(DurableObject):
         self.last_event = 0
         self.stock_day = None
         initialise(self.db, self.settings)
-        self.app = create_app(self.db, self.settings, self.export)
+        self.app = create_app(self.db, self.settings, self.export, derive_key)
 
     async def fetch(self, request):
         self.refresh_day()
@@ -82,17 +91,19 @@ class Restaurant(DurableObject):
     # --- Tempo real ----------------------------------------------------------
 
     async def connect(self, request, query):
-        """``/ws?key=CHAVE&topics=fridge,alert``; sem topics recebe tudo."""
+        """``/ws?key=CHAVE&topics=fridge,alert``; a chave pode ser o token do funcionário."""
         if (request.headers.get("Upgrade") or "").lower() != "websocket":
             return Response("Esperava um WebSocket.", status=426)
-        if not key_is_valid(self.settings, query.get("key", [""])[0]):
+        who = auth.identify(self.db, self.settings, query.get("key", [""])[0])
+        if not who:
             return Response("Falta a chave de acesso ou está errada.", status=401)
         topics = {t.strip() for t in query.get("topics", [""])[0].split(",") if t.strip()}
         if topics - TOPICS:
             return Response(f"Tópicos válidos: {', '.join(sorted(TOPICS))}.", status=400)
         client, server = js.WebSocketPair.new().object_values()
         # Com acceptWebSocket o objeto pode hibernar sem cortar as ligações.
-        self.ctx.acceptWebSocket(server, js.JSON.parse(json.dumps(sorted(topics or TOPICS))))
+        tags = [*sorted(topics or TOPICS), f"login:{who['login_id']}"]
+        self.ctx.acceptWebSocket(server, js.JSON.parse(json.dumps(tags)))
         server.send(self.message("connected", {}, 0))
         await self.start_simulator()
         return Response(None, status=101, web_socket=client)
@@ -103,6 +114,10 @@ class Restaurant(DurableObject):
 
     def publish(self, events):
         for name, data in events:
+            if name == "login.closed":
+                for socket in self.ctx.getWebSockets(f"login:{data['login_id']}"):
+                    socket.close(4401, "Sessão terminada")
+                continue
             sockets = self.ctx.getWebSockets(name.split(".")[0])
             if not len(sockets):
                 continue

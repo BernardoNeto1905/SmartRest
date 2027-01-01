@@ -1,6 +1,5 @@
 """Aplicação FastAPI: acesso, tracing e rotas do SmartRest-AR."""
 
-import hmac
 import re
 from collections.abc import Callable
 
@@ -9,11 +8,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.security import HTTPBearer
 
-from . import domain
+from . import auth, domain
 from .config import Settings
 from .db import Db, now
 from .domain import DomainError
-from .routes import ai, menu, operations
+from .routes import ai, menu, operations, service, staff
 from .tracing import trace
 
 # Páginas servidas do próprio computador ou da rede local.
@@ -21,31 +20,34 @@ LOCAL_ORIGIN = (r"https?://(localhost|127\.0\.0\.1|10(\.\d+){3}|192\.168(\.\d+){
                 r"|172\.(1[6-9]|2\d|3[01])(\.\d+){2})(:\d+)?")
 # O que o menu do cliente precisa de ler, sem chave.
 PUBLIC_PATHS = re.compile(r"/|/docs|/openapi\.json|/api/(health|menu|ingredients|inventory"
-                          r"|dishes/[^/]+(/alternatives)?|v1/restaurants/[^/]+/menu)")
+                          r"|dishes/[^/]+(/alternatives)?|v1/restaurants/[^/]+/menu)|/images/.*")
+PUBLIC_LOGIN = re.compile(r"/api/v1/restaurants/[^/]+/auth/(login|refresh)")
 
 
-def key_is_valid(settings: Settings, key: str | None) -> bool:
-    """Sem API_KEY configurada nada é aceite, para uma API publicada nunca ficar aberta."""
-    return bool(settings.api_key and key) and hmac.compare_digest(
-        settings.api_key.encode(), key.encode())
+class Access:
+    """Identifica quem faz o pedido e recusa o que não pode fazer. Ler o menu é público."""
 
-
-class AccessKey:
-    """Exige a chave em tudo menos na consulta do menu."""
-
-    def __init__(self, app, settings: Settings):
-        self.app, self.settings = app, settings
+    def __init__(self, app, db: Db, settings: Settings):
+        self.app, self.db, self.settings = app, db, settings
 
     async def __call__(self, scope, receive, send):
-        if scope["type"] == "http" and not (
-                scope["method"] in ("GET", "HEAD") and PUBLIC_PATHS.fullmatch(scope["path"])):
+        if scope["type"] == "http":
+            method, path = scope["method"], scope["path"]
             header = dict(scope["headers"]).get(b"authorization", b"").decode("latin-1")
-            scheme, _, key = header.partition(" ")
-            if scheme.lower() != "bearer" or not key_is_valid(self.settings, key.strip()):
-                response = JSONResponse(
-                    {"error": "unauthorized", "message": "Falta a chave de acesso ou está errada."},
-                    401, {"WWW-Authenticate": "Bearer"})
-                return await response(scope, receive, send)
+            scheme, _, token = header.partition(" ")
+            public = (method in ("GET", "HEAD") and PUBLIC_PATHS.fullmatch(path)
+                      or method == "POST" and PUBLIC_LOGIN.fullmatch(path))
+            if not public:
+                who = scheme.lower() == "bearer" and auth.identify(self.db, self.settings, token.strip())
+                if not who:
+                    return await JSONResponse(
+                        {"error": "unauthorized", "message": "É preciso entrar ou enviar uma chave válida."},
+                        401, {"WWW-Authenticate": "Bearer"})(scope, receive, send)
+                if not auth.may(who, method, path):
+                    return await JSONResponse(
+                        {"error": "forbidden", "message": "Só um gestor pode fazer isto."}, 403)(
+                            scope, receive, send)
+                scope["who"] = who
         await self.app(scope, receive, send)
 
 
@@ -85,11 +87,12 @@ class Tracing:
         self.export(current)
 
 
-def create_app(db: Db, settings: Settings, export: Callable = lambda trace: None) -> FastAPI:
-    app = FastAPI(title="SmartRest-AR API", version="0.4.0", redoc_url=None,
+def create_app(db: Db, settings: Settings, export: Callable = lambda trace: None,
+               derive: Callable = auth.derive_key) -> FastAPI:
+    app = FastAPI(title="SmartRest-AR API", version="0.5.0", redoc_url=None,
                   dependencies=[Security(HTTPBearer(auto_error=False))])
     # O último a ser adicionado é o primeiro a correr.
-    app.add_middleware(AccessKey, settings=settings)
+    app.add_middleware(Access, db=db, settings=settings)
     app.add_middleware(CORSMiddleware, allow_origins=list(settings.allowed_origins),
                        allow_origin_regex=LOCAL_ORIGIN, allow_methods=["*"], allow_headers=["*"])
     app.add_middleware(Tracing, export=export)
@@ -115,6 +118,8 @@ def create_app(db: Db, settings: Settings, export: Callable = lambda trace: None
     app.include_router(menu.routes(db, settings), prefix="/api")
     restaurant = APIRouter(prefix="/api/v1/restaurants/{r}", dependencies=[Depends(known_restaurant)])
     restaurant.include_router(ai.routes(db, settings))
+    restaurant.include_router(staff.routes(db, settings, derive))
+    restaurant.include_router(service.routes(db, settings))
     restaurant.include_router(operations.routes(db, settings))
     app.include_router(restaurant)
     return app

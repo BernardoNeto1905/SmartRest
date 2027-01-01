@@ -1,6 +1,7 @@
 """Acesso à base de dados: a mesma interface sobre o SQLite do Durable Object e o do Python."""
 
 import json
+import secrets
 from collections.abc import Callable
 from datetime import datetime, timezone
 
@@ -102,13 +103,54 @@ CREATE TABLE events (
     event_id INTEGER PRIMARY KEY, type TEXT NOT NULL, occurred_at TEXT NOT NULL, data TEXT NOT NULL);
 """
 
+# Alterações ao esquema depois da primeira versão publicada, por ordem. Uma base de dados que já
+# exista recebe as que lhe faltam ao arrancar, sem perder dados. Acrescentar sempre no fim.
+MIGRATIONS = ["""
+CREATE TABLE employees (
+    employee_id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE,
+    role TEXT NOT NULL, password_hash TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL);
+CREATE TABLE logins (
+    login_id INTEGER PRIMARY KEY AUTOINCREMENT, employee_id INTEGER NOT NULL REFERENCES employees,
+    access_hash TEXT UNIQUE, access_expires REAL, refresh_hash TEXT UNIQUE, refresh_expires REAL,
+    created_at TEXT NOT NULL);
+CREATE TABLE login_attempts (
+    email TEXT PRIMARY KEY, failures INTEGER NOT NULL, last_at REAL NOT NULL) WITHOUT ROWID;
+CREATE TABLE table_sessions (
+    session_id INTEGER PRIMARY KEY, table_id INTEGER NOT NULL REFERENCES tables, customer_count INTEGER,
+    automatic INTEGER NOT NULL, opened_at TEXT NOT NULL, opened_by INTEGER REFERENCES employees,
+    closed_at TEXT, closed_by INTEGER REFERENCES employees);
+CREATE UNIQUE INDEX sessions_open ON table_sessions (table_id) WHERE closed_at IS NULL;
+CREATE TABLE payments (
+    payment_id INTEGER PRIMARY KEY, session_id INTEGER NOT NULL REFERENCES table_sessions,
+    order_id INTEGER REFERENCES orders, amount_eur REAL NOT NULL CHECK (amount_eur > 0),
+    method TEXT NOT NULL, employee_id INTEGER REFERENCES employees, business_date TEXT NOT NULL,
+    created_at TEXT NOT NULL);
+CREATE INDEX payments_session ON payments (session_id);
+CREATE TABLE idempotency (
+    seq INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, body_hash TEXT NOT NULL,
+    response TEXT NOT NULL, created_at TEXT NOT NULL);
+ALTER TABLE tables ADD COLUMN capacity INTEGER;
+ALTER TABLE tables ADD COLUMN code TEXT;
+UPDATE tables SET capacity = CASE WHEN table_id <= 4 THEN 2 WHEN table_id <= 9 THEN 4 ELSE 6 END;
+ALTER TABLE orders ADD COLUMN session_id INTEGER;
+ALTER TABLE orders ADD COLUMN employee_id INTEGER;
+ALTER TABLE orders ADD COLUMN version INTEGER NOT NULL DEFAULT 1;
+CREATE INDEX orders_session ON orders (session_id);
+INSERT INTO table_sessions (table_id, automatic, opened_at)
+    SELECT table_id, 1, MIN(created_at) FROM orders
+    WHERE status NOT IN ('paid', 'cancelled') GROUP BY table_id;
+UPDATE orders SET session_id = (SELECT s.session_id FROM table_sessions s WHERE s.table_id = orders.table_id)
+    WHERE status NOT IN ('paid', 'cancelled');
+"""]
+
 
 def now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
 
 
 # Entradas da cache que dependem de dados alteráveis; as outras vêm do dataset.
-VOLATILE = ("demand", "average", "decision", "forecast_run", "config", "fridge_counts")
+VOLATILE = ("demand", "average", "decision", "forecast_run", "config", "fridge_counts", "employees")
 
 
 class Row(dict):
@@ -220,15 +262,14 @@ AREAS = ("catalog", "sales", "inventory", "storage", "config", "ai")
 
 
 def initialise(db: Db, settings: Settings) -> None:
-    """Cria e preenche a base de dados na primeira execução."""
+    """Cria e preenche a base de dados na primeira execução e atualiza o esquema nas seguintes."""
     if db.read(lambda tx: tx.one("SELECT name FROM sqlite_master WHERE name = 'meta'")):
+        migrate(db)
         return
     from .seed_data import SEED  # só é preciso uma vez
 
     def load(tx: Tx) -> None:
-        for statement in SCHEMA.split(";"):
-            if statement.strip():
-                tx.all(statement)
+        run_script(tx, SCHEMA)
 
         def insert(table: str, columns: str, rows: list) -> None:
             fields = ", ".join(f"json_extract(value, '$[{n}]')" for n in range(len(columns.split(","))))
@@ -247,3 +288,23 @@ def initialise(db: Db, settings: Settings) -> None:
         insert("tables", "table_id, name", [[n, f"Mesa {n}"] for n in range(1, settings.tables + 1)])
 
     db.write(load)
+    migrate(db)
+
+
+def run_script(tx: Tx, script: str) -> None:
+    for statement in script.split(";"):
+        if statement.strip():
+            tx.all(statement)
+
+
+def migrate(db: Db) -> None:
+    def work(tx: Tx) -> None:
+        done = int(tx.value("SELECT value FROM meta WHERE key = 'schema'") or 0)
+        for script in MIGRATIONS[done:]:
+            run_script(tx, script)
+        if done < len(MIGRATIONS):
+            tx.all("INSERT OR REPLACE INTO meta (key, value) VALUES ('schema', ?)", str(len(MIGRATIONS)))
+        for row in tx.all("SELECT table_id FROM tables WHERE code IS NULL"):
+            tx.all("UPDATE tables SET code = ? WHERE table_id = ?", secrets.token_hex(8), row["table_id"])
+
+    db.write(work)

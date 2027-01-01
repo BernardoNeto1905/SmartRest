@@ -248,14 +248,14 @@ def usable_stock(tx, day: date) -> dict[str, dict]:
 
 
 def decision(tx, day: date) -> dict | None:
-    """Última decisão da IA para hoje, se não vier de previsões de um modelo que já não está ativo."""
+    """Última decisão da IA para hoje, feita com o modelo ativo (ou com qualquer um, se não houver ativo)."""
     def load():
         run = tx.one(
             "SELECT d.* FROM ai_runs d LEFT JOIN ai_runs f"
             " ON f.kind = 'forecast' AND f.run_id = d.forecast_run_id"
             " WHERE d.kind = 'decision' AND d.business_date = ?"
-            " AND (f.run_id IS NULL OR f.model_version = COALESCE(?, f.model_version))"
-            " ORDER BY d.seq DESC LIMIT 1", day.isoformat(), active_model(tx))
+            " AND (? IS NULL OR COALESCE(f.model_version, d.model_version) = ?)"
+            " ORDER BY d.seq DESC LIMIT 1", day.isoformat(), active_model(tx), active_model(tx))
         return run and {**run, "dishes": {r["dish_id"]: r for r in tx.bulk(
             "dish_id, eligible, score, reasons, is_featured, recommendation_type",
             "SELECT * FROM menu_recommendations WHERE run_id = ?", run["run_id"])}}

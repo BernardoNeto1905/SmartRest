@@ -1,4 +1,4 @@
-# Contrato da API com o Menu e a IA
+# Contrato da API com o Menu, a IA e a app Android
 
 A API é a fonte oficial de pratos, receitas, stock, lotes e pedidos. A IA calcula previsões e decisões e publica-as aqui. O Menu só mostra o que recebe.
 
@@ -14,7 +14,7 @@ As listas vêm todas no mesmo formato:
 
 `version` sobe quando esses dados mudam. `business_date` é o dia do restaurante; por omissão é a data do inventário de demonstração.
 
-Os erros têm `error`, `message` e detalhes: 401 sem chave, 404 não existe, 409 conflito com o estado atual, 422 pedido inválido.
+Os erros têm `error`, `message` e detalhes: 401 sem chave ou com o token expirado, 403 sem permissão, 404 não existe, 409 conflito com o estado atual, 412 alterado por outra pessoa, 422 pedido inválido.
 
 ## Menu e realidade aumentada
 
@@ -36,6 +36,7 @@ Um prato mantém os nomes que o `datasetService.js` já usa (`id`, `name`, `pric
 | `available_servings` | Doses que o stock permite |
 | `priority` | Posição no menu, a começar em 1 |
 | `is_featured` | Aparece nos especiais |
+| `image_url` | Endereço completo da imagem. `image` continua a ser o caminho relativo |
 | `recommendation_type` | `special`, `popular`, `normal` ou outro que a IA defina. Tratar um valor desconhecido como `normal` |
 
 A ter em conta:
@@ -84,6 +85,8 @@ Nas vendas, o histórico do dataset (`data_origin: synthetic_demo`) e os pedidos
 
 - Responde 201 da primeira vez e 200 se a mesma publicação for repetida. O mesmo `runId` com outro conteúdo dá 409 `run_conflict`.
 - Uma decisão sobre stock antigo dá 409 `stale_inventory` com `current_version`: reler os lotes, recalcular e publicar com outro `runId`.
+- `forecast_for` tem de ser `data_cutoff` mais `horizon_days`, e os lotes, ingredientes e frigoríficos dos alertas têm de existir.
+- Uma decisão sem `forecast_run_id` pertence ao modelo que estiver ativo quando é publicada.
 - `is_featured` e `recommendation_type` são opcionais. Se nenhum prato os trouxer, os especiais são os primeiros 6 e os populares os 10 mais vendidos na última semana.
 - Os alertas de uma decisão substituem os da anterior. Não é preciso enviar os que o backend já abre: `expired`, `expiring`, `stockout`, `low_stock`, `forecast_shortage`, `excess_stock`, `temperature_*`, `door_open` e `thermal_quarantine`.
 - As recomendações ficam na tabela `menu_recommendations`.
@@ -129,6 +132,72 @@ A API não treina nem simula: guarda o pedido em `queued`. O módulo de IA procu
 | `POST /inventory/batches` | Regista uma entrega. Com `batch_id`, repetir não duplica |
 | `POST /storage/readings` | Três leituras críticas seguidas põem os lotes desse frigorífico em quarentena |
 
-## O que foi acrescentado ao pedido das equipas
+## App Android
+
+Em `/api/v1/restaurants/smartrest`. Os endpoints que já existiam continuam iguais e ganharam campos novos.
+
+### Login
+
+| Endpoint | Notas |
+|---|---|
+| `POST /auth/login` | `{"email", "password"}`, sem chave. Devolve `access_token`, `refresh_token`, `expires_in` e `employee` |
+| `POST /auth/refresh` | `{"refresh_token"}`, sem chave. Devolve tokens novos e os antigos deixam de valer |
+| `GET /auth/me` | `employee_id`, `name`, `email`, `role`, `restaurant_id` |
+| `POST /auth/logout` | 204. Termina esta sessão e desliga o WebSocket dela |
+| `GET` `POST /employees`, `PATCH /employees/{id}` | Gerir contas. Só gestores ou a chave da API |
+
+O `access_token` dura 1 hora e vai em `Authorization: Bearer <token>`. Com um 401, pedir outro com o `refresh_token`, que dura 30 dias e só serve uma vez: guardar sempre o novo. Se várias chamadas falharem ao mesmo tempo, renovar uma só vez. Ao fim de 5 passwords erradas o login responde 429 durante 5 minutos.
+
+Há dois papéis: `waiter` consulta tudo e trabalha com mesas, pedidos e stock; `manager` também gere contas, trocas de ingredientes e a configuração da IA.
+
+O WebSocket aceita o token: `/ws?key=<token>&topics=order,table,alert`. Depois do logout fecha com o código 4401.
+
+### Mesas e atendimentos
+
+Uma mesa traz também `capacity`, `qr_code`, `session_id`, `customer_count` e `opened_at`. Os três últimos são nulos sem atendimento aberto. As capacidades são de demonstração.
+
+| Endpoint | Notas |
+|---|---|
+| `POST /tables/{id}/sessions` | `{"customer_count": 4}`. 409 `session_open`, com `session_id`, se já houver um aberto |
+| `GET /sessions?table_id=&open_only=` | |
+| `GET /sessions/{id}` | Todos os pedidos e pagamentos, `total_eur`, `paid_eur` e `due_eur` |
+| `PATCH /sessions/{id}` | `{"customer_count": 5}` |
+| `POST /sessions/{id}/payments` | `{"amount_eur": 10, "method": "cash"}`, com `order_id` opcional. Métodos: `cash`, `card`, `mbway`, `other` |
+| `POST /sessions/{id}/close` | Liberta a mesa. 409 `open_orders` se faltar entregar algo, `payment_due` se faltar pagar |
+
+- Um pedido feito numa mesa sem atendimento abre um automaticamente, que fecha quando o último pedido é pago ou cancelado. É o comportamento que a app já tinha.
+- Um atendimento aberto com `POST` só termina com `close`, ou ao mudar a mesa para `free` ou `reserved`.
+- Passar um pedido a `paid` regista o valor em falta como pagamento. `payment_method` é opcional.
+- A API só regista pagamentos, não cobra.
+
+### QR Code
+
+O texto do QR Code é `smartrest:table:<restaurante>:<código>`, com um código aleatório por mesa. A app envia o texto lido, tal como veio e codificado para URL:
+
+`GET /tables/resolve?qr=smartrest%3Atable%3Asmartrest%3A7764cda8c58dd7dd`
+
+Devolve a mesa com os pedidos abertos. 403 `wrong_restaurant` se for de outro restaurante, 404 se o código não existir, 422 `invalid_qr` se não for de uma mesa. A imagem para imprimir está em `GET /tables/{id}/qr.svg`.
+
+Não é o marcador que o Menu usa para a realidade aumentada, que é igual em todas as mesas.
+
+### Pedidos
+
+Um pedido traz também `session_id`, `employee_id`, `employee_name` e `version`. Fica em nome de quem o criou.
+
+| Endpoint | Notas |
+|---|---|
+| `PATCH /orders/{id}/items/{item_id}` | `quantity`, `notes` ou ambos. `notes: null` apaga as observações |
+| `DELETE /orders/{id}/items/{item_id}` | Devolve o pedido. 409 `last_item` na última linha: cancelar o pedido |
+| `GET /orders?session_id=&employee_id=` | Filtros novos |
+| `GET /dashboard/employees?days=` | Pedidos, vendas e pagamentos por funcionário |
+
+As linhas só mudam com o pedido em `pending`; depois disso dá 409 `order_locked`.
+
+Dois cabeçalhos opcionais, mas recomendados:
+
+- `Idempotency-Key: <UUID>` ao criar pedidos, linhas e pagamentos. Repetir a chamada com a mesma chave devolve a primeira resposta sem duplicar.
+- `If-Match: <version>` ao alterar um pedido. Se outra pessoa o tiver mudado entretanto, responde 412 `version_conflict`: reler o pedido e tentar de novo.
+
+## O que foi acrescentado ao pedido da IA e do Menu
 
 `GET /events`, `GET /ai/audit`, `PUT /api/dishes/{id}/alternatives`, e listar e atualizar execuções de treino e simulação. Sem estes, a IA não teria como receber mudanças nem devolver resultados.
