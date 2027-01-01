@@ -16,7 +16,7 @@
     // Vazio: data da fotografia do inventário. "real": hoje. Ou AAAA-MM-DD.
     "TODAY": "",
     // Endereços públicos do menu e da dashboard, separados por vírgulas.
-    "ALLOWED_ORIGINS": "",
+    "ALLOWED_ORIGINS": "https://smartrest-dashboard.smartrest.workers.dev",
     // Só se as fotografias estiverem noutro sítio, por exemplo no R2. Vazio: as desta pasta public.
     "IMAGE_BASE_URL": "",
     "SIMULATOR": "true",
