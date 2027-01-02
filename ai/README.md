@@ -43,6 +43,42 @@ compara três referências simples e grava `artifacts/forecast_model.json`.
 `predict` grava `data/processed/forecast_next_days.json` para 1, 2 e 3 dias.
 Os números são de dados sintéticos e não demonstram precisão em vendas reais.
 
+### Cenário sintético do Pé na Areia
+
+O cenário `pena_areia_synthetic_v1` cobre 92 dias, de junho a agosto de 2026,
+e 23 produtos. Usa as rotinas de verão e as estimativas relatadas pelo utilizador.
+As datas dos eventos, o tempo, os volumes exatos e as quotas por bebida são simulados.
+
+| Ficheiro em `data/synthetic/pena_areia/` | Conteúdo |
+| --- | --- |
+| `services.csv` | Sala ao almoço e ao jantar e areal no início do almoço e à tarde. Inclui abertura, clima, eventos, comensais, mesas e aceitação de água. |
+| `sales_by_service.csv` | Vendas por produto e serviço, com unidade de venda. Nas sardinhas distingue doses pedidas, vendidas, reservadas, repetições, ruturas e unidades consumidas. |
+| `daily_sales.csv` | Vendas agregadas para a previsão atual, com um registo por dia e produto, incluindo zeros explícitos. |
+
+À segunda o restaurante fecha e ao domingo não há jantar. O areal só tem
+bebidas. À chuva normal entram menos comensais e menos mesas aceitam água,
+mas vende-se mais café no total para um dia da semana equivalente. A tempestade
+simula uma quebra de movimento mais forte. O cenário usa cerca de 40 cafés de
+sala por 90 comensais ao almoço em dias de sol, 10 a 15 doses de sardinha
+disponíveis ao domingo e 3 a 4 sardinhas por serviço inicial ou repetição.
+As repetições consomem stock sem criar outra venda. A água oferecida é contada
+por mesa e não entra como venda. Vinho e sangria em `pedido` não pressupõem
+uma unidade de volume ou de stock. O cenário usa doses para os pratos principais.
+Produtos vendidos ao peso ou pratos para partilhar precisam da sua própria
+conversão quando forem usados registos reais.
+
+```powershell
+python ai/run.py simulate-beach
+python ai/run.py train --dataset-id pena_areia_synthetic_v1
+python ai/run.py predict --dataset-id pena_areia_synthetic_v1
+```
+
+A geração usa a semente `216`. O treino e a previsão deste cenário escrevem em
+`state/pena_areia/`. As referências atuais leem as vendas diárias por produto.
+`services.csv` conserva as variáveis de contexto para comparar cenários e para
+um modelo futuro que use clima, serviço e eventos. As séries têm identificadores
+próprios e servem para avaliação local do cenário.
+
 ### Worker da API
 
 O worker lê eventos, verifica o modelo ativo e publica previsões e decisões na

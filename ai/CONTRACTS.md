@@ -32,6 +32,14 @@ permite contabilizar todas as unidades. Registos sem data válida não podem ser
 atribuídos a nenhum dia e são contabilizados no relatório de auditoria. Para treino
 futuro, estes sinais devem ser filtrados ou analisados por sensibilidade.
 
+O cenário local em `data/synthetic/pena_areia/daily_sales.csv` usa as mesmas
+colunas, com `dataset_id=pena_areia_synthetic_v1`, prefixo `PENA_AREIA:`, tipos
+`simulated_dish` e `simulated_drink` e origem `synthetic_restaurant_simulation`.
+Aqui, `transaction_count` conta as linhas com vendas em `sales_by_service.csv`
+usadas no agregado diário. `complete` indica cobertura gerada para todos os
+produtos e datas, com zeros explícitos. Estes IDs pertencem ao catálogo da
+simulação e não são IDs de pratos da API.
+
 ## Contratos operacionais propostos
 
 - `SaleEvent`: `order_id`, `restaurant_id`, `dish_id`, `confirmed_at`,
