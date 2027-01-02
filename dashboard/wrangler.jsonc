@@ -1,0 +1,7 @@
+{
+  "name": "smartrest-dashboard",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  // Os endereços das páginas, como /stock, são tratados no browser.
+  "assets": { "directory": "./dist", "not_found_handling": "single-page-application" }
+}
